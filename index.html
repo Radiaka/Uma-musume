@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Planner Gacha Uma Musume</title>
-<meta name="claude:search" content="Planner gacha untuk Uma Musume Pretty Derby versi global. Pengguna memilih banner karakter atau support card, mengisi carat, tiket, dan sumber carat harian, lalu halaman menghitung apakah tabungan cukup sebelum tiap banner berakhir, dengan peluang dapat target, pelacak pull, progres jaminan tukar, skenario, saran prioritas, grafik proyeksi, dan ekspor rencana jadi gambar. Hadiah Champions Meeting dan League of Heroes yang akan datang otomatis dihitung ke proyeksi (asumsi terendah, bisa diubah). Ada katalog perkiraan banner Global Desember 2026 sampai Maret 2027, kalender absen, cadangan data, koleksi support card dengan pengecek deck, daftar incaran, catatan build karakter, checklist harian dan mingguan, pelacak resource, dan hitung mundur event. Ada halaman Event berisi daftar CM, League of Heroes, dan event mendatang beserta perkiraan carat, rincian hadiah per banner dengan pilihan hasil Champions Meeting per CM (Group A/B, juara 1–3), pemasukan per hari, serta planner pengambilan skill berdasarkan SP, level hint, dan prioritas. Ada kalkulator rating karakter (status, unique skill, skill yang bisa dibaca dari foto, rank). Terbagi lima halaman lewat tab: Gacha, Proyeksi, Rating (ringkasan awal dan akhir banner, kalkulator Champions Meeting, event, tabel proyeksi harian dengan progres spark), Koleksi dan Build, serta Lainnya. Bernuansa lintasan pacuan hijau dan pink.">
+<meta name="claude:search" content="Planner gacha untuk Uma Musume Pretty Derby versi global. Pengguna memilih banner karakter atau support card, mengisi carat, tiket, dan sumber carat harian, lalu halaman menghitung apakah tabungan cukup sebelum tiap banner berakhir, dengan peluang dapat target, pelacak pull, progres jaminan tukar, skenario, saran prioritas, grafik proyeksi, dan ekspor rencana jadi gambar. Hadiah Champions Meeting dan League of Heroes yang akan datang otomatis dihitung ke proyeksi (asumsi terendah, bisa diubah). Ada katalog perkiraan banner Global Desember 2026 sampai Maret 2027, kalender absen, cadangan data, koleksi support card dengan pengecek deck, daftar incaran, catatan build karakter, checklist harian dan mingguan, pelacak resource, dan hitung mundur event. Ada kalkulator rating karakter (status, unique skill, skill yang bisa dibaca dari foto, rank). Terbagi lima halaman lewat tab: Gacha, Proyeksi, Rating (ringkasan awal dan akhir banner, kalkulator Champions Meeting, event, tabel proyeksi harian dengan progres spark), Koleksi dan Build, serta Lainnya. Bernuansa lintasan pacuan hijau dan pink.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -188,13 +188,11 @@ button.ghost:hover{color:var(--ink);background:var(--bg)}
 </main>
 <script>
 /* ===== 0. Event otomatis: data dan fungsi hitung (dipakai simulasi rencana) ===== */
-const EVC=[['2026-12-24','cm','Champions Meeting: Pisces Cup (CM23)'],['2027-01-12','cm','Champions Meeting: Aries Cup (CM24, perkiraan)'],['2027-01-28','loh','League of Heroes #1'],['2027-02-20','cm','Champions Meeting: MILE'],['2027-03-14','loh','League of Heroes #2'],['2027-04-09','cm','Champions Meeting: DIRT']];
+const diff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
+const fd=s=>new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+const EVC=[['2026-12-17','cm','Champions Meeting: Pisces Cup'],['2027-01-07','cm','Champions Meeting: Aries Cup'],['2027-01-28','loh','League of Heroes #1'],['2027-02-20','cm','Champions Meeting: MILE'],['2027-03-14','loh','League of Heroes #2'],['2027-04-09','cm','Champions Meeting: DIRT']];
 function evList(){if(!S.auto)S.auto={on:true,cm:{c:700,tc:1,ts:1},loh:{c:50,tc:0,ts:0},off:{},dt:{}};const A=S.auto;if(!A.on)return[];
-return EVC.map(([d0,k,n])=>{const key=d0+k,t=(A.pc||{})[key];let r=A[k];if(k=='cm'&&t&&S.cmcfg){const x=Econ.cmReward({...S.cmcfg,target:t});r={c:x.c,tc:x.tc,ts:x.ts}}return{key,k,n,d:A.dt[key]||d0,t,c:+r.c||0,tc:+r.tc||0,ts:+r.ts||0}}).filter(e=>!A.off[e.key])}
-const CMO=[['A1','Group A · Juara 1'],['A2','Group A · Juara 2'],['A3','Group A · Juara 3'],['B1','Group B · Juara 1'],['B2','Group B · Juara 2'],['B3','Group B · Juara 3'],['-','Tidak masuk final']];
-const cmSel=(key,t)=>`<select class="cms" data-cmt="${key}" aria-label="Target hasil CM"><option value="">Ikut asumsi umum (${S.cmcfg?S.cmcfg.target:'B3'})</option>${CMO.map(([v,l])=>`<option value="${v}" ${t==v?'selected':''}>${l}</option>`).join('')}</select>`;
-const bindCM=()=>document.querySelectorAll('[data-cmt]').forEach(e=>e.onchange=()=>{const A=S.auto;A.pc=A.pc||{};if(e.value)A.pc[e.dataset.cmt]=e.value;else delete A.pc[e.dataset.cmt];save();render()});
-window._oi=window._oi||new Set();
+return EVC.map(([d0,k,n])=>{const key=d0+k;return{key,k,n,d:A.dt[key]||d0}}).filter(e=>!A.off[e.key])}
 const evC=d=>Econ.items(d).reduce((a,x)=>a+x.c,0);
 /* ===== 0b. Econ: logika ekonomi murni (tanpa DOM). Tambah jadwal/hadiah baru cukup di data di sini ===== */
 const Econ=(()=>{
@@ -207,7 +205,7 @@ function cmWarn(c){const w=[];if(c.target&&c.target[0]=='A'&&(c.w1<3||c.w2<3))w.
 function syncCM(){evList();const r=cmReward(S.cmcfg);Object.assign(S.auto.cm,{c:r.c,tc:r.tc,ts:r.ts})}
 function daily(d,pack){const sum=S.src.reduce((a,x)=>a+(+x.v||0),0),src=sum==S.daily?S.src:[{n:'Carat per hari',v:S.daily}];
 const o=src.filter(x=>+x.v>0).map(x=>({l:x.n,c:+x.v,k:'day'}));if(pack)o.push({l:'Paket bulanan',c:+S.packV||0,k:'day'});if(+S.extra[d]>0)o.push({l:'Carat khusus tanggal',c:+S.extra[d],k:'x'});return o}
-function items(d){const o=[];evList().forEach(e=>{if(e.d==d)o.push({l:e.n+(e.k=='cm'?' (hadiah final + round)':' (hadiah)'),c:e.c,k:e.k,tc:e.tc,ts:e.ts,key:e.key,t:e.t})});
+function items(d){const o=[];evList().forEach(e=>{if(e.d==d)o.push({l:e.n+(e.k=='cm'?' (hadiah final + round)':' (hadiah)'),c:+S.auto[e.k].c||0,k:e.k})});
 (S.uev||[]).forEach(v=>{const c=+v.c||0;if(!v.on||!c||d<v.s||d>v.e)return;const n=diff(v.s,v.e)+1;
 if(v.m=='start'&&d==v.s)o.push({l:v.n+' (awal)',c,k:'ev'});else if(v.m=='end'&&d==v.e)o.push({l:v.n+' (akhir)',c,k:'ev'});
 else if(v.m=='spread'){const p=Math.floor(c/n),x=d==v.e?c-p*(n-1):p;if(x)o.push({l:v.n,c:x,k:'ev'})}});
@@ -217,7 +215,7 @@ for(let d=today,i=1;d<=to&&i<=400;d=addDays(d,1),i++){const it=[...(S.checks[d]?
 rows.push({d,n:i,it,add,ev:it.filter(x=>x.k!='day').reduce((a,x)=>a+x.c,0),bal,pull:Math.floor(bal/P),pct:Math.min(100,bal/sp*100)})}return rows}
 return{PRESET,CFG0,cmReward,cmWarn,syncCM,items,timeline}})();
 
-const evT=(t,end)=>evList().reduce((a,e)=>a+(e.d>=today&&e.d<=end?(e['t'+t]||0):0),0);
+const evT=(t,end)=>evList().reduce((a,e)=>a+(e.d>=today&&e.d<=end?(+S.auto[e.k]['t'+t]||0):0),0);
 /* ===== 1. Inti: state, katalog banner, render dasar, absen, cadangan ===== */
 const KEY='uma-planner-v1',P=150;
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
@@ -426,21 +424,13 @@ R.forEach((r,i)=>{const b=r.b,t=b.type,rt=S.rate[t]/100,f=Math.min(r.rem,r.canPu
 const pf=n=>b.got?1:(b.done+n>=S.pity?1:1-Math.pow(1-rt,n)),pct=r.need?Math.min(100,Math.max(0,r.avail/r.need*100)):100;
 const rdT=r.rd?(r.rd==today?'Sekarang':fd(r.rd)):'—',rdS=r.rd?(r.rd<=b.end?(r.rd==today?'carat sudah cukup':diff(today,r.rd)+' hari lagi'):'telat '+diff(b.end,r.rd)+' hari'):'tidak tercapai';
 const msg=b.got?'Target sudah didapat. Sisa carat lanjut ke banner berikutnya.':b.end<today?'Banner ini sudah berakhir. Hapus atau ubah tanggalnya.':r.ok?`Aman. Setelah ${r.rem} pull lagi, sisa ±${fmt(r.avail-r.need)} carat lanjut ke banner berikutnya.`:`Kurang ${fmt(r.short)} carat (±${Math.ceil(r.short/P)} pull). Tambah ±${fmt(Math.ceil(r.short/Math.max(1,r.left)))} carat/hari, turunkan target ke ${r.canPull} pull, atau lepas banner lain.`;
-const ex=[];if(b.end>=today)for(let d=today;d<=b.end;d=addDays(d,1))Econ.items(d).forEach(x=>ex.push({d,...x}));
-const exs=ex.reduce((a,x)=>a+x.c,0),exl=ex.filter(x=>x.k!='tt'),ttc=ex.filter(x=>x.k=='tt').reduce((a,x)=>a+x.c,0),ncm=ex.filter(x=>x.k=='cm').length,tkc=ex.reduce((a,x)=>a+(x.tc||0),0),tks=ex.reduce((a,x)=>a+(x.ts||0),0);
-const dly=Math.max(0,r.income-exs);const KL={day:'Harian',tt:'Team Trials',cm:'CM',loh:'LoH',ev:'Event',x:'Tambahan'},KC={Harian:'d','Team Trials':'t',CM:'c',LoH:'l',Event:'e',Tambahan:'x'};
 h+=`<div class="lane ${r.ok||b.got?'':'bad'}"><b>${i+1}. ${esc(b.name)}</b><span class="badge">${b.got?'Dapat':r.ok?'Aman':'Kurang'}</span> <span class="tag">${TYN[t]}</span>${est(b)?' <span class="tag est" title="Tanggal akhir masih perkiraan">perkiraan</span>':''}
 <label class="pr">Prioritas <select data-pr="${b.id}">${[1,2,3].map(v=>`<option value="${v}" ${b.pr==v?'selected':''}>${['','Rendah','Normal','Tinggi'][v]}</option>`).join('')}</select></label>
 <div class="stats"><div>Berakhir<b>${fd(b.end)}</b>${r.left>0?r.left+' hari lagi':'sudah lewat'}</div><div>Pull tersisa<b>${r.rem}</b>${b.done} dari ${b.pulls} sudah${r.useT?' · '+r.useT+' dari tiket':''}</div><div>Butuh carat<b>${fmt(r.need)}</b>${r.rem-r.useT} pull × ${P}</div><div>Perkiraan carat<b>${fmt(Math.max(r.avail,0))}</b>+${fmt(r.income)} sampai berakhir${r.evc?' · event '+fmt(r.evc):''}</div><div>Carat cukup pada<b>${rdT}</b>${rdS}</div><div>Peluang dapat<b>${pc(pf(f))}</b>${f} pull lagi · target ${pc(pf(r.rem))}</div></div>
 <div class="bar"><i style="width:${pct}%"></i></div>
 <div class="trk"><span>Dicatat <b>${b.done}</b> pull · SSR <b>${b.ssr||0}</b>${b.done?' ('+pc((b.ssr||0)/b.done)+')':''}</span><button data-a="p1" data-id="${b.id}">+1 pull</button><button data-a="p10" data-id="${b.id}">+10 pull</button><button class="o" data-a="m1" data-id="${b.id}">−1 pull</button><button class="o" data-a="ssr" data-id="${b.id}">SSR +1</button><button class="o" data-a="ssrm" data-id="${b.id}">SSR −1</button><button class="o" data-a="got" data-id="${b.id}">${b.got?'Batal dapat':'Dapat ✓'}</button>${est(b)?`<button class="o" data-a="cf" data-id="${b.id}">Tandai resmi</button>`:''}</div>
-<details class="inc" data-bi="${b.id}" ${window._oi.has(''+b.id)?'open':''}><summary>Rincian pemasukan sampai ${fd(b.end)}: <b>+${fmt(r.income)}</b> carat${tkc||tks?` · +${tkc} tiket karakter, +${tks} tiket support`:''}</summary>
-<div class="isum"><span>Harian <b>+${fmt(dly)}</b></span>${ttc?`<span>Team Trials <b>+${fmt(ttc)}</b></span>`:''}<span>CM <b>+${fmt(ex.filter(x=>x.k=='cm').reduce((a,x)=>a+x.c,0))}</b></span><span>Event & bansos <b>+${fmt(ex.filter(x=>x.k=='ev'||x.k=='loh').reduce((a,x)=>a+x.c,0))}</b></span></div>
-${exl.map(x=>`<div class="ir"><span>${fd(x.d)}</span><span>${esc(x.l)}${x.k=='cm'?'<br>'+cmSel(x.key,x.t):''}</span><b>+${fmt(x.c)}</b></div>`).join('')||'<p class="note" style="margin:6px 0 0">Tidak ada CM atau event terjadwal sebelum banner ini berakhir.</p>'}
-<div class="per" style="margin-top:12px">Pemasukan per hari</div><div class="dtab">${b.end<today?'':Econ.timeline(b.end,S.packOn).map(t=>{const g={};t.it.forEach(x=>{const n=KL[x.k]||'Lainnya';g[n]=(g[n]||0)+x.c});return`<div class="dr"><span><b>Hari ${t.n}</b><br><small>${fd(t.d)}</small></span><span>${Object.entries(g).map(([n,c])=>`<i class="sc k${KC[n]||''}">${n} +${fmt(c)}</i>`).join(' ')||'<small>Sudah diabsen</small>'}</span><span class="n"><b>+${fmt(t.add)}</b><br><small>total ${fmt(t.bal)}</small></span></div>`}).join('')}</div>
-<p class="note" style="margin-top:6px">Tambah bansos atau hadiah event di bagian Event mendatang (halaman Gacha), maka otomatis masuk ke sini.</p></details>
 <p class="advice">${msg}</p></div>`});
-$('plan').innerHTML=h;bindCM();document.querySelectorAll('#plan details[data-bi]').forEach(e=>e.ontoggle=()=>{e.open?window._oi.add(e.dataset.bi):window._oi.delete(e.dataset.bi)});
+$('plan').innerHTML=h;
 bindH('[data-pr]',e=>{S.banners.find(x=>x.id==e.dataset.pr).pr=+e.value;done()});
 bindC('[data-a]',e=>{const b=S.banners.find(x=>x.id==e.dataset.id),a=e.dataset.a,k=b.type+'t';
 const pull=n=>{for(let i=0;i<n;i++){if(S[k]>0){S[k]--;b.tk=(b.tk||0)+1}else S.carats=Math.max(0,S.carats-P);b.done++}};
@@ -564,8 +554,7 @@ document.querySelectorAll('[data-ak]').forEach(e=>e.onchange=()=>{S.auto[e.datas
 const r5=render;
 render=function(){r5();evList();const A=S.auto;$('a_on').checked=!!A.on;
 document.querySelectorAll('[data-ak]').forEach(e=>{if(document.activeElement!==e)e.value=A[e.dataset.ak][e.dataset.af]});
-$('evl').innerHTML=EVC.map(([d0,k,n])=>{const key=d0+k,t=(A.pc||{})[key],x=k=='cm'&&t&&S.cmcfg?Econ.cmReward({...S.cmcfg,target:t}):A[k],off=A.off[key],dd=A.dt[key]||d0,dn=diff(today,dd);
-return`<div class="evj k-${k} ${off?'off':''}"><label class="evt"><input type="checkbox" data-eo="${key}" ${off?'':'checked'} aria-label="Hitung ${esc(n)}"><span><span class="tag">${k=='cm'?'CM':'LoH'}</span> <b>${esc(n)}</b><br><small>${dn>0?dn+' hari lagi':dn==0?'hari ini':'sudah lewat'}</small></span></label><input type="date" value="${dd}" min="${today}" data-ea="${key}" aria-label="Tanggal ${esc(n)}">${k=='cm'?cmSel(key,t):'<span></span>'}<div class="evr"><b>+${fmt(+x.c||0)}</b> carat${(+x.tc||0)+(+x.ts||0)?`<br><small>+${+x.tc||0} tiket K · +${+x.ts||0} tiket S</small>`:''}</div></div>`}).join('');bindCM();
+$('evl').innerHTML=EVC.map(([d0,k,n])=>{const key=d0+k,c=A[k];return`<div class="rw"><input type="checkbox" style="width:auto;flex:none" data-eo="${key}" ${A.off[key]?'':'checked'} aria-label="Hitung ${esc(n)}"><span>${esc(n)}<br><small>+${fmt(+c.c||0)} carat${(+c.tc||0)+(+c.ts||0)?' · '+(+c.tc||0)+' tiket karakter + '+(+c.ts||0)+' tiket support':''}</small></span><input type="date" value="${A.dt[key]||d0}" min="${today}" data-ea="${key}" aria-label="Tanggal ${esc(n)}"></div>`}).join('');
 document.querySelectorAll('[data-eo]').forEach(e=>e.onchange=()=>{A.off[e.dataset.eo]=!e.checked;save();render()});
 document.querySelectorAll('[data-ea]').forEach(e=>e.onchange=()=>{if(e.value){A.dt[e.dataset.ea]=e.value;save();render()}})};
 render();
@@ -683,60 +672,13 @@ const pages={b:[6,8,9,10],l:[7,11,12]};
 const moved=new Set();
 Object.entries(pages).forEach(([p,ns])=>ns.forEach((n,i)=>{const h=H(n),bx=h&&h.nextElementSibling;if(!h||!bx)return;h.querySelector('span').textContent=i+1;[h,bx].forEach(e=>{e.classList.add('pg-'+p);moved.add(e);main.appendChild(e)})}));
 [...main.children].forEach(e=>{if(!moved.has(e)&&e.tagName!='DATALIST'&&e.tagName!='SCRIPT'&&e.id!='alerts'&&!e.classList.contains('pg-p')&&!e.classList.contains('pg-r'))e.classList.add('pg-g')});
-document.querySelector('header').insertAdjacentHTML('afterend','<nav class="pgn" id="pgn" aria-label="Halaman"><a href="#gacha" data-p="g">Gacha</a><a href="#proyeksi" data-p="p">Proyeksi</a><a href="#event" data-p="e">Event</a><a href="#rating" data-p="r">Rating</a><a href="#build" data-p="b">Koleksi &amp; Build</a><a href="#lainnya" data-p="l">Lainnya <span id="pgc" title="Tugas belum selesai"></span></a></nav>');
-document.head.insertAdjacentHTML('beforeend',`<style>
-.inc{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}.inc summary{cursor:pointer;font-size:.88rem}
-.inc .ir{display:grid;grid-template-columns:96px 1fr auto;gap:8px;font-size:.82rem;padding:5px 0;border-bottom:1px dashed var(--line)}
-.evc{display:grid;grid-template-columns:54px 1fr auto;gap:12px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);border-left:5px solid var(--turf);margin-bottom:8px;background:var(--card)}
-.evc.k-cm{border-left-color:var(--pink)}.evc.k-loh{border-left-color:var(--gold)}.evc.k-cd{border-left-color:var(--mute)}
-.evd{text-align:center;background:var(--bg);border-radius:10px;padding:4px}.evd b{display:block;font-size:1.3rem;line-height:1.1}.evd small{font-size:.7rem;color:var(--mute)}
-.evv{text-align:right}.evv small{display:block;font-weight:400;color:var(--mute);font-size:.75rem}
-.skr{display:grid;grid-template-columns:2fr 80px 92px 100px 64px auto auto;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px dashed var(--line);border-radius:8px}
-.skr.tk{background:color-mix(in srgb,var(--turf) 12%,transparent)}.skr input,.skr select{padding:5px 7px;font-size:.82rem}.skr:not(.tk) .badge{background:var(--mute)}
-@media(max-width:620px){.skr{grid-template-columns:1fr 1fr 1fr}.skr [data-kn]{grid-column:1/-1}}
-.isum{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.isum span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.8rem}
-.dtab{max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.dr{display:grid;grid-template-columns:88px 1fr auto;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px dashed var(--line);font-size:.82rem}.dr .n{text-align:right}
-.sc{font-style:normal;display:inline-block;margin:2px 2px 0 0;padding:1px 8px;border-radius:999px;font-size:.75rem;background:var(--bg)}
-.sc.kc{background:color-mix(in srgb,var(--pink) 18%,transparent)}.sc.kt{background:color-mix(in srgb,var(--gold) 22%,transparent)}.sc.ke,.sc.kl{background:color-mix(in srgb,#8B5CF6 18%,transparent)}.sc.kd{background:color-mix(in srgb,var(--turf) 15%,transparent)}
-.cms{padding:4px 6px;font-size:.78rem;margin-top:4px;width:auto;max-width:100%}
-.evj{display:grid;grid-template-columns:1.6fr 140px 1.2fr auto;gap:10px;align-items:center;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-left:5px solid var(--pink);border-radius:12px;background:var(--card)}
-.evj.k-loh{border-left-color:var(--gold)}.evj.off{opacity:.5}.evj .cms{margin:0}.evt{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:.9rem;margin:0}.evt input{width:20px;height:20px;flex:none;accent-color:var(--pink)}
-.evr{text-align:right;font-size:.82rem}.evr b{font-size:1.05rem}.evr small{color:var(--mute)}
-@media(max-width:640px){.evj{grid-template-columns:1fr 1fr}.evj .evt{grid-column:1/-1}.evr{grid-column:1/-1;text-align:left}}
-</style>`);
-main.insertAdjacentHTML('beforeend',`<h2 class="pg-r"><span>4</span>Planner pengambilan skill</h2><div class="box pg-r" id="skp"></div><h2 class="pg-e"><span>1</span>Event yang akan datang</h2><div class="box pg-e" id="evp"></div>`);
-const sdone=()=>{save();render()},KN={cm:'Champions Meeting',loh:'League of Heroes',ev:'Event',cd:'Pengingat'};
-function rEv(){const ev=[];Econ.syncCM&&0;evList().forEach(e=>ev.push({d:e.d,e:e.d,n:e.n,k:e.k,c:e.c,tc:e.tc,ts:e.ts}));
-(S.uev||[]).filter(v=>v.on).forEach(v=>ev.push({d:v.s,e:v.e,n:v.n,k:'ev',c:+v.c||0}));(S.ev||[]).forEach(v=>ev.push({d:v.d,e:v.d,n:v.n,k:'cd',c:0}));
-const up=ev.filter(v=>v.e>=today).sort((a,b)=>a.d.localeCompare(b.d)),bs=S.banners.filter(b=>b.on&&!b.got),tot=up.reduce((a,v)=>a+v.c,0),f=up[0];
-let h=`<div class="stats"><div>Event mendatang<b>${up.length}</b></div><div>Perkiraan carat<b>+${fmt(tot)}</b>dari semua event</div><div>Event terdekat<b>${f?esc(f.n):'—'}</b>${f?fd(f.d):''}</div></div>`,mo='';
-up.forEach(v=>{const m=v.d.slice(0,7);if(m!=mo){mo=m;h+=`<div class="per">${new Date(m+'-01T00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</div>`}
-const n=diff(today,v.d),bf=bs.filter(b=>b.end>=v.d).map(b=>esc(b.name));
-h+=`<div class="evc k-${v.k}"><div class="evd"><b>${+v.d.slice(8)}</b><small>${new Date(v.d+'T00:00').toLocaleDateString('id-ID',{month:'short'})}</small></div><div><span class="tag">${KN[v.k]}</span> <b>${esc(v.n)}</b><br><small>${v.d!=v.e?fd(v.d)+' – '+fd(v.e):fd(v.d)} · ${n>0?n+' hari lagi':n==0?'hari ini':'sedang berjalan'}</small>${bf.length?`<br><small>Hadiahnya masuk sebelum banner berakhir: ${bf.join(', ')}</small>`:''}</div><b class="evv">${v.c?'+'+fmt(v.c):'–'}${v.tc||v.ts?`<small>+${v.tc} tiket karakter · +${v.ts} tiket support</small>`:''}</b></div>`});
-$('evp').innerHTML=h+(up.length?'':'<p class="empty">Belum ada event mendatang.</p>')+'<p class="note" style="margin-top:10px">Hadiah CM memakai asumsi di halaman Proyeksi. Pisces Cup (CM23) sudah resmi: pilih liga mulai 14 Des, Round 1 mulai 18 Des, selesai 24 Des 2026, jadi hadiahnya dihitung di tanggal itu. Aries Cup, CM berikutnya, dan League of Heroes masih perkiraan.</p>'}
-const DSC=[0,.1,.2,.3,.35,.4];
-function rSk(){const K=S.skp=S.skp||{sp:0,fl:false,l:[]},sp=+K.sp||0;let left=sp;
-const D=[0,...String(K.ds||'10,20,30,35,40').split(',').slice(0,5).map(x=>Math.min(90,Math.max(0,+x||0))/100)];
-const cost=s=>Math.max(0,Math.round((+s.c||0)*(1-(D[+s.h||0]||0)-(K.fl?.1:0))));
-const ord=K.l.map((s,i)=>({s,i,c:cost(s)})).sort((a,b)=>b.s.p-a.s.p||a.c-b.c),tk=new Set();ord.forEach(o=>{if(o.c<=left){left-=o.c;tk.add(o.i)}});
-const miss=ord.filter(o=>o.s.p==2&&!tk.has(o.i));
-$('skp').innerHTML=`<p class="note">Isi SP dan skill yang ditawarkan saat career. Planner mengambil skill Wajib dulu, lalu Bagus, lalu Opsional, dan yang termurah lebih dulu. Diskon hint bisa kamu ubah. Sumber sepakat diskon maksimal 40% dan Fast Learner memberi −10% tambahan, tapi besar diskon per level berbeda: Uma Wiki menyebut sekitar 8% per hint, beberapa panduan lain menyebut 10% per hint. Cocokkan dengan harga yang tampil di game.</p>
-<div class="grid"><div><label for="ksp">SP tersedia</label><input id="ksp" type="number" min="0" value="${sp||''}"></div><label style="display:flex;gap:8px;align-items:center;margin-top:20px"><input type="checkbox" id="kfl" ${K.fl?'checked':''} style="width:auto"> Punya Fast Learner</label><div><label for="kds">Diskon hint Lv1–5 (%)</label><input id="kds" value="${esc(K.ds||'10,20,30,35,40')}" placeholder="10,20,30,35,40"></div></div>
-<div class="stats"><div>SP terpakai<b>${fmt(sp-left)}</b>dari ${fmt(sp)}</div><div>Sisa SP<b>${fmt(left)}</b></div><div>Skill diambil<b>${tk.size}/${K.l.length}</b></div></div>
-${miss.length?`<p class="dkw">SP tidak cukup untuk skill wajib: ${miss.map(o=>esc(o.s.n)).join(', ')} (kurang ${fmt(miss.reduce((a,o)=>a+o.c,0)-left)} SP).</p>`:''}
-${ord.map(({s,i,c})=>`<div class="skr ${tk.has(i)?'tk':''}"><input data-kn="${i}" value="${esc(s.n)}" aria-label="Nama skill"><input data-kc="${i}" type="number" min="0" value="${s.c}" aria-label="Harga dasar SP"><select data-kh="${i}" aria-label="Level hint">${D.map((_,h)=>`<option value="${h}" ${s.h==h?'selected':''}>Hint ${h}</option>`).join('')}</select><select data-kp="${i}" aria-label="Prioritas">${['Opsional','Bagus','Wajib'].map((t,p)=>`<option value="${p}" ${s.p==p?'selected':''}>${t}</option>`).join('')}</select><b>${c} SP</b><span class="badge">${tk.has(i)?'Ambil':'Lewati'}</span><button class="ghost" data-kd="${i}" aria-label="Hapus">✕</button></div>`).join('')||'<p class="empty">Belum ada skill.</p>'}
-<div class="rw" style="margin-top:10px"><input id="kn" placeholder="Nama skill, mis. Corner Recovery"><input id="kc" type="number" min="0" placeholder="Harga SP"><button id="ka">Tambah skill</button></div>`;
-$('ksp').onchange=e=>{K.sp=Math.max(0,+e.target.value||0);sdone()};$('kfl').onchange=e=>{K.fl=e.target.checked;sdone()};$('kds').onchange=e=>{K.ds=e.target.value;sdone()};
-document.querySelectorAll('#skp [data-kn],#skp [data-kc],#skp [data-kh],#skp [data-kp]').forEach(e=>e.onchange=()=>{const[k,i]=Object.entries(e.dataset)[0],s=K.l[+i];if(k=='kn')s.n=e.value;else s[{kc:'c',kh:'h',kp:'p'}[k]]=Math.max(0,+e.value||0);sdone()});
-document.querySelectorAll('#skp [data-kd]').forEach(e=>e.onclick=()=>{K.l.splice(+e.dataset.kd,1);sdone()});
-$('ka').onclick=()=>{const n=$('kn').value.trim();if(!n){$('kn').focus();return}K.l.push({n,c:Math.max(0,+$('kc').value||0),h:0,p:1});sdone()}}
-const route=()=>{const p={build:'b',lainnya:'l',proyeksi:'p',rating:'r',event:'e'}[location.hash.slice(1)]||'g';
+document.querySelector('header').insertAdjacentHTML('afterend','<nav class="pgn" id="pgn" aria-label="Halaman"><a href="#gacha" data-p="g">Gacha</a><a href="#proyeksi" data-p="p">Proyeksi</a><a href="#rating" data-p="r">Rating</a><a href="#build" data-p="b">Koleksi &amp; Build</a><a href="#lainnya" data-p="l">Lainnya <span id="pgc" title="Tugas belum selesai"></span></a></nav>');
+const route=()=>{const p={build:'b',lainnya:'l',proyeksi:'p',rating:'r'}[location.hash.slice(1)]||'g';
 main.querySelectorAll('[class*="pg-"]').forEach(e=>e.classList.toggle('pgx',!e.classList.contains('pg-'+p)));
 document.querySelectorAll('#pgn a').forEach(a=>a.dataset.p==p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));window.scrollTo(0,0)};
 window.addEventListener('hashchange',route);
 const key=f=>f=='d'?today:addDays(today,-((new Date(today+'T00:00').getDay()+6)%7));
-const r2=render;render=function(){r2();rEv();rSk();const n=(S.tasks||[]).filter(t=>t.last!=key(t.f)).length;$('pgc').textContent=n?'('+n+')':''};
+const r2=render;render=function(){r2();const n=(S.tasks||[]).filter(t=>t.last!=key(t.f)).length;$('pgc').textContent=n?'('+n+')':''};
 render();route();
 })();
 </script>
