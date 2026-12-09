@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Planner Gacha Uma Musume</title>
-<meta name="claude:search" content="Planner gacha untuk Uma Musume Pretty Derby versi global. Pengguna memilih banner karakter atau support card, mengisi carat, tiket, dan sumber carat harian, lalu halaman menghitung apakah tabungan cukup sebelum tiap banner berakhir, dengan peluang dapat target, pelacak pull, progres jaminan tukar, skenario, saran prioritas, grafik proyeksi, dan ekspor rencana jadi gambar. Hadiah Champions Meeting dan League of Heroes yang akan datang otomatis dihitung ke proyeksi (asumsi terendah, bisa diubah). Ada katalog perkiraan banner Global Desember 2026 sampai Maret 2027, kalender absen, cadangan data, koleksi support card dengan pengecek deck, daftar incaran, catatan build karakter, checklist harian dan mingguan, pelacak resource, dan hitung mundur event. Ada kalkulator rating karakter (status, unique skill, skill yang bisa dibaca dari foto, rank). Terbagi lima halaman lewat tab: Gacha, Proyeksi, Rating (ringkasan awal dan akhir banner, kalkulator Champions Meeting, event, tabel proyeksi harian dengan progres spark), Koleksi dan Build, serta Lainnya. Bernuansa lintasan pacuan hijau dan pink.">
+<meta name="claude:search" content="Planner gacha untuk Uma Musume Pretty Derby versi global. Pengguna memilih banner karakter atau support card, mengisi carat, tiket, dan sumber carat harian, lalu halaman menghitung apakah tabungan cukup sebelum tiap banner berakhir, dengan peluang dapat target, pelacak pull, progres jaminan tukar, skenario, saran prioritas, grafik proyeksi, dan ekspor rencana jadi gambar. Hadiah Champions Meeting dan League of Heroes yang akan datang otomatis dihitung ke proyeksi (asumsi terendah, bisa diubah). Ada target pity per banner dan katalog banner Global yang diperbarui Desember 2026, serta database support card SSR untuk koleksi. Ada katalog perkiraan banner Global Desember 2026 sampai Maret 2027, kalender absen, cadangan data, koleksi support card dengan pengecek deck, daftar incaran, catatan build karakter, checklist harian dan mingguan, pelacak resource, dan hitung mundur event. Ada kalkulator rating karakter (status, unique skill, skill yang bisa dibaca dari foto, rank). Terbagi lima halaman lewat tab: Gacha, Proyeksi, Rating (ringkasan awal dan akhir banner, kalkulator Champions Meeting, event, tabel proyeksi harian dengan progres spark), Koleksi dan Build, serta Lainnya. Bernuansa lintasan pacuan hijau dan pink.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -124,6 +124,7 @@ button.ghost:hover{color:var(--ink);background:var(--bg)}
 .pt small{color:var(--mute)}.pt tr.hl{background:color-mix(in srgb,var(--gold) 16%,transparent)}.pt tbody tr:last-child td{border:0}
 .bdg{display:inline-block;font-size:.7rem;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--pink-b);color:var(--on-pink);margin:0 4px 4px 0}
 .bdg.s{background:var(--turf);color:var(--on-turf)}.bdg.c{background:var(--gold);color:#1E2A3A}.bdg.e{background:var(--ink);color:var(--card)}
+.inc{margin-top:10px;font-size:.88rem}.inc summary{cursor:pointer;font-weight:700;color:var(--turf)}.inc ul{margin:6px 0;padding-left:18px}.inc li{margin:2px 0}
 </style>
 </head>
 <body>
@@ -225,17 +226,15 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S)S={carats:3000,ct:0,st:0,daily:100,start:today,checks:{},banners:[]};
 const CAT=[
-['Sedang berjalan','2026-12-13','Mr. C.B. & Twin Turbo','Mejiro Ramonu (Wit SSR) & Progenitors and Guides (Group SSR)',0,1],
-['Pertengahan Desember 2026','2026-12-22','Daiichi Ruby','Oguri Cap (Wit SSR) & Sirius Symboli (Wit SSR)',0,0],
-['Pertengahan Desember 2026','2026-12-22','Symboli Kris S','',0,0],
-['Akhir Desember 2026','2026-12-28','Mejiro Ardan & Sakura Chiyono O (Formal)','Nice Nature (Power SSR) & Mejiro McQueen (Stamina SSR)',0,1],
-['Akhir Desember 2026','2026-12-28','Sakura Laurel','Air Groove (Wit SSR) & Eishin Flash (Speed SSR)',1,0],
-['Akhir Desember 2026','2026-12-28','Neo Universe','Symboli Rudolf (Guts SSR) & Gold Ship (Stamina SR)',1,0],
-['Awal Januari 2027','2027-01-15','Matikane Tannhauser & Sakura Bakushin O (Sports)','Mihono Bourbon (Wit SSR) & Sakura Laurel (Stamina SSR)',0,1],
-['Awal Januari 2027','2027-01-15','Gal Rerun Banner','',0,0],
-['Awal Januari 2027','2027-01-15','Hishi Miracle','K.S. Miracle (Guts SSR) & Yamanin Zephyr (Guts SSR)',0,0],
-['Akhir Januari 2027','2027-01-28','Tanino Gimlet','Jungle Pocket (Speed SSR) & Maruzensky (Wit SR)',0,1],
-['Akhir Januari 2027','2027-01-28','Nishino Flower & Hishi Amazon (Wedding)','Daiwa Scarlet (Guts SSR) & Aston Machan (Wit SSR)',0,0],
+['Sedang berjalan','2026-12-25','Mr. C.B. & Twin Turbo','Mejiro Ramonu (Wit SSR) & Progenitors and Guides (Group SSR)',0,1],
+['14–24 Des 2026 (terkonfirmasi)','2026-12-24','Daiichi Ruby','Oguri Cap (Wit SSR) & Sirius Symboli (Wit SSR)',0,0],
+['20–29 Des 2026 (terkonfirmasi)','2026-12-29','Symboli Kris S','Hishi Akebono (Wit SSR) & Ancestors and Guides (Group SSR)',0,0],
+['27 Des – 8 Jan 2027 (terkonfirmasi)','2027-01-08','Mejiro Ardan & Sakura Chiyono O (Ballroom)','Nice Nature (Power SSR) & Mejiro McQueen (Stamina SSR)',0,1],
+['Perkiraan 5–14 Jan 2027','2027-01-14','Sakura Laurel','Eishin Flash (Speed SSR) & Air Groove (Wit SSR)',1,0],
+['Perkiraan 12–22 Jan 2027','2027-01-22','Neo Universe','Symboli Rudolf (Guts SSR) & Gold Ship (Stamina SR)',1,0],
+['Perkiraan 19–29 Jan 2027','2027-01-29','Matikanetannhauser & Sakura Bakushin O (Sports)','Mihono Bourbon (Wit SSR) & Sakura Laurel (Stamina SSR)',0,1],
+['Perkiraan 19–29 Jan 2027','2027-01-29','Gold City, Tosen Jordan, Mejiro Palmer & Daitaku Helios (rerun)','',0,0],
+['Perkiraan 28 Jan – 7 Feb 2027','2027-02-07','Hishi Miracle','K.S.Miracle (Guts SSR) & Yamanin Zephyr (Guts SSR)',0,0],
 ['Awal Februari 2027','2027-02-15','Taiki Shuttle (Camp) & Yamanin Zephyr','T.M. Opera O (Wit SSR) & Silence Suzuka (Speed SR)',0,1],
 ['Awal Februari 2027','2027-02-15','Marvelous Sunday','Mayano Top Gun (Power SSR) & Copano Rickey (Guts SR)',0,0],
 ['Akhir Februari 2027','2027-02-26','Bamboo Memory & Tosen Jordan (Summer)','Gold City (Guts SSR) & Mejiro Palmer (Speed SSR)',0,1],
@@ -243,18 +242,18 @@ const CAT=[
 ['Awal Maret 2027','2027-03-15','Sirius Symboli','Wonder Acute (Power SSR) & Grass Wonder (Power SR)',0,0],
 ['Awal Maret 2027','2027-03-15','Agnes Tachyon & Silence Suzuka (Summer)','Manhattan Cafe (Wit SSR) & Jungle Pocket (Guts SSR)',0,1],
 ['Akhir Maret 2027','2027-03-28','Copano Rickey & Hokko Tarumae (2.5 Anniv)','Maruzensky (Speed SSR) & Mejiro Ramonu (Wit SSR)',1,0],
-['Akhir Maret 2027','2027-03-28','Narita Top Road','Satake Mei (Pal SSR) & El Condor Pasa (Speed SSR)',0,1]];
+['Akhir Maret 2027','2027-03-28','Narita Top Road','Satake Mei (Pal SSR) & El Condor Pasa (Speed SSR)',0,1]
+];
 const META=[
-['Mejiro Ramonu','Wit','Sekarang – 13 Des','Kartu Wit tahan lama, pengganti Fine Motion.',0],
-['Progenitors and Guides','Group','Sekarang – 13 Des','Satu-satunya kartu dengan link skenario Grandmasters.',0],
-['Mejiro McQueen','Stamina','Akhir Des 2026','Pilihan kuat untuk pelari jarak Long.',3],
-['Mihono Bourbon','Wit','Awal Jan 2027','Versi lebih kuat dari kartu Wit gratis.',6],
-['Jungle Pocket','Speed','Akhir Jan 2027','Speed SSR yang tetap relevan lama.',9],
-['T.M. Opera O','Wit','Awal Feb 2027','Wit SSR awet untuk banyak build.',11],
-['Mejiro Palmer','Speed','Akhir Feb 2027','Speed SSR yang masuk daftar rekomendasi.',13],
-['Manhattan Cafe','Wit','Awal Mar 2027','Wit SSR untuk jangka panjang.',16],
-['Satake Mei','Pal','Akhir Mar 2027','Kartu Pal untuk skenario Project L’Arc.',18],
-['El Condor Pasa','Speed','Akhir Mar 2027','Di JP menggeser Kitasan Black sebagai Speed SSR terbaik.',18]];
+['Mejiro Ramonu','Wit','Sekarang – 25 Des','Kartu Wit tahan lama, pengganti Fine Motion.',0],
+['Progenitors and Guides','Group','Sekarang – 25 Des','Satu-satunya kartu dengan link skenario Grandmasters.',0],
+['Mejiro McQueen','Stamina','27 Des – 8 Jan','Pilihan kuat untuk pelari jarak Long.',3],
+['Mihono Bourbon','Wit','Perkiraan 19–29 Jan','Versi lebih kuat dari kartu Wit gratis.',6],
+['T.M. Opera O','Wit','Awal Feb 2027','Wit SSR awet untuk banyak build.',9],
+['Mejiro Palmer','Speed','Akhir Feb 2027','Speed SSR yang masuk daftar rekomendasi.',11],
+['Manhattan Cafe','Wit','Awal Mar 2027','Wit SSR untuk jangka panjang.',14],
+['Satake Mei','Pal','Akhir Mar 2027','Kartu Pal untuk skenario Project L’Arc.',16],
+['El Condor Pasa','Speed','Akhir Mar 2027','Di JP menggeser Kitasan Black sebagai Speed SSR terbaik.',16]];
 const SC={Speed:'#3B82F6',Stamina:'#E5484D',Power:'#F59E0B',Guts:'#EC4899',Wit:'#10B981',Group:'#8B5CF6',Pal:'#8B5CF6'};
 function renderMeta(){$('meta').innerHTML=META.map(m=>{const r=CAT[m[4]],on=S.banners.some(b=>b.name==r[3]&&b.type=='s');
 return `<div class="mc" style="--c:${SC[m[1]]}"><span class="st">${m[1]}</span><b>${m[0]}</b><small>${m[2]}</small><p>${m[3]}</p><button class="chip" data-m="${m[4]}" ${on?'disabled':''}>${on?'✓ Ada di rencana':'+ Tambah banner'}</button></div>`}).join('');
@@ -346,7 +345,7 @@ save();render();armed=0;$('rs').textContent='Pulihkan data';$('imp').value='';sa
 (()=>{
 const UPD='8 Des 2026',TYN={c:'Karakter',s:'Support'},THN={auto:'Otomatis',light:'Terang',dark:'Gelap'};
 const sorted=()=>[...S.banners].sort((a,b)=>a.end.localeCompare(b.end));
-const est=b=>!b.cf&&CAT.some(r=>r[1]==b.end&&(r[2]==b.name||r[3]==b.name)&&!(r[0]=='Sedang berjalan'&&b.type=='s'));
+const est=b=>!b.cf&&CAT.some(r=>r[1]==b.end&&(r[2]==b.name||r[3]==b.name)&&!/terkonfirmasi|berjalan/i.test(r[0]));
 const pc=x=>(x>=.9995?'100':(x*100).toFixed(1))+'%';
 const ensure=()=>{S.extra=S.extra||{};S.src=S.src||[{n:'Total harian',v:S.daily}];S.rate=S.rate||{c:.75,s:.75};S.pity=S.pity||200;S.cards=S.cards||[];S.ev=S.ev||[];S.reset=S.reset||'';S.packV=S.packV??50;S.packOn=!!S.packOn;S.theme=S.theme||'auto';S.banners.forEach(b=>{b.done=b.done||0;b.pr=b.pr||2})};
 const applyTheme=()=>{const r=document.documentElement;S.theme=='auto'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',S.theme)};
@@ -357,11 +356,11 @@ const upd=()=>{S.daily=S.src.reduce((a,x)=>a+(+x.v||0),0);$('daily').value=S.dai
 const done=()=>{save();render()};
 function sim(sel,bonus){let spent=0;const tk={c:S.ct,s:S.st},gT={},dly=S.daily+bonus,inc2=d=>(S.checks[d]?0:dly+(+S.extra[d]||0))+evC(d);
 return sel.map(b=>{const rem=b.got?0:Math.max(0,b.pulls-(b.done||0)),cumT=evT(b.type,b.end);tk[b.type]+=Math.max(0,cumT-(gT[b.type]||0));gT[b.type]=Math.max(gT[b.type]||0,cumT);const useT=Math.min(tk[b.type],rem);tk[b.type]-=useT;
-const need=(rem-useT)*P;let income=0,evc=0;if(b.end>=today)for(let d=today;d<=b.end;d=addDays(d,1)){income+=inc2(d);evc+=evC(d)}
+const need=(rem-useT)*P;let income=0,evc=0;const bk={},lst=[];if(b.end>=today)for(let d=today;d<=b.end;d=addDays(d,1)){income+=inc2(d);Econ.items(d).forEach(x=>{evc+=x.c;bk[x.k]=(bk[x.k]||0)+x.c;const q=lst.find(y=>y.l==x.l);q?(q.c+=x.c,q.d2=d):lst.push({l:x.l,c:x.c,d1:d,d2:d})})}
 const avail=S.carats+income-spent,base=S.carats-spent;let acc=base,d=today,g=0;
 while(acc<need&&g<800){acc+=inc2(d);if(acc>=need)break;d=addDays(d,1);g++}
 const sp=Math.min(need,Math.max(avail,0));spent+=sp;
-return{b,rem,useT,need,income,evc,avail,sp,ok:avail>=need,rd:acc>=need?d:null,left:diff(today,b.end)+1,short:need-avail,canPull:Math.floor(Math.max(avail,0)/P)+useT}})}
+return{b,rem,useT,need,income,evc,bk,lst,avail,sp,ok:avail>=need,rd:acc>=need?d:null,left:diff(today,b.end)+1,short:need-avail,canPull:Math.floor(Math.max(avail,0)/P)+useT}})}
 // ---- sisipkan elemen baru
 document.querySelector('header').insertAdjacentHTML('afterend','<div class="box alerts" id="alerts" aria-live="polite" style="margin-bottom:12px"></div>');
 document.querySelector('header').insertAdjacentHTML('beforeend','<button id="th" class="tbtn"></button>');
@@ -417,9 +416,12 @@ $('cards').innerHTML=(S.cards.length?`<p class="note">${S.cards.length} kartu ·
 bindH('[data-lb]',e=>{S.cards.find(c=>c.id==e.dataset.lb).lb=+e.value;done()});bindC('[data-cd]',e=>{S.cards=S.cards.filter(c=>c.id!=e.dataset.cd);done()});
 $('evs').innerHTML=[...S.ev].sort((a,b)=>a.d.localeCompare(b.d)).map(v=>{const n=diff(today,v.d);return`<div class="rw"><span><b>${esc(v.n)}</b> · ${fd(v.d)}</span><b>${n>0?n+' hari lagi':n==0?'Hari ini!':'Sudah lewat'}</b><button class="ghost" data-ed="${v.id}" aria-label="Hapus">✕</button></div>`}).join('')||'<p class="empty">Belum ada event.</p>';
 bindC('[data-ed]',e=>{S.ev=S.ev.filter(v=>v.id!=e.dataset.ed);done()})}
+const KL={cm:'Champions Meeting',loh:'League of Heroes',ev:'Event',tt:'Team Trials'};
+function bkHtml(r){const rows=[['Absen harian dan carat khusus',r.income-r.evc],...Object.entries(r.bk).map(([k,v])=>[KL[k]||k,v])].filter(x=>x[1]>0);
+return`<details class="inc"><summary>Rincian pemasukan: +${fmt(r.income)} carat</summary><ul>${rows.map(x=>`<li>${x[0]}: <b>+${fmt(x[1])}</b></li>`).join('')}</ul>${r.lst.length?`<p class="note">Jadwal event dan CM yang dihitung:</p><ul>${r.lst.map(x=>`<li>${x.d1==x.d2?fd(x.d1):fd(x.d1)+' – '+fd(x.d2)}: ${esc(x.l)} <b>+${fmt(x.c)}</b></li>`).join('')}</ul>`:'<p class="note">Belum ada event atau CM sebelum banner ini berakhir.</p>'}</details>`}
 function rPlan(sel,R){
 const okN=R.filter(r=>r.ok).length,tot=R.reduce((a,r)=>a+r.need,0);
-let h=sel.length?`<div class="box overview"><strong>${okN} dari ${sel.length} banner aman.</strong> Total butuh ${fmt(tot)} carat.<span class="note" style="display:block;margin:4px 0 0">Dihitung berurutan dari banner yang berakhir paling cepat. Pull yang sudah dicatat mengurangi target.</span></div>`:'<p class="empty">Pilih minimal satu banner di langkah 2 untuk melihat rencana.</p>';
+let h=sel.length?`<div class="box overview"><strong>${okN} dari ${sel.length} banner aman.</strong> Total butuh ${fmt(tot)} carat. Event dan CM yang sudah dihitung: +${fmt(R.length?R[R.length-1].evc:0)} carat.<span class="note" style="display:block;margin:4px 0 0">Dihitung berurutan dari banner yang berakhir paling cepat. Pull yang sudah dicatat mengurangi target.</span></div>`:'<p class="empty">Pilih minimal satu banner di langkah 2 untuk melihat rencana.</p>';
 R.forEach((r,i)=>{const b=r.b,t=b.type,rt=S.rate[t]/100,f=Math.min(r.rem,r.canPull);
 const pf=n=>b.got?1:(b.done+n>=S.pity?1:1-Math.pow(1-rt,n)),pct=r.need?Math.min(100,Math.max(0,r.avail/r.need*100)):100;
 const rdT=r.rd?(r.rd==today?'Sekarang':fd(r.rd)):'—',rdS=r.rd?(r.rd<=b.end?(r.rd==today?'carat sudah cukup':diff(today,r.rd)+' hari lagi'):'telat '+diff(b.end,r.rd)+' hari'):'tidak tercapai';
@@ -427,7 +429,7 @@ const msg=b.got?'Target sudah didapat. Sisa carat lanjut ke banner berikutnya.':
 h+=`<div class="lane ${r.ok||b.got?'':'bad'}"><b>${i+1}. ${esc(b.name)}</b><span class="badge">${b.got?'Dapat':r.ok?'Aman':'Kurang'}</span> <span class="tag">${TYN[t]}</span>${est(b)?' <span class="tag est" title="Tanggal akhir masih perkiraan">perkiraan</span>':''}
 <label class="pr">Prioritas <select data-pr="${b.id}">${[1,2,3].map(v=>`<option value="${v}" ${b.pr==v?'selected':''}>${['','Rendah','Normal','Tinggi'][v]}</option>`).join('')}</select></label>
 <div class="stats"><div>Berakhir<b>${fd(b.end)}</b>${r.left>0?r.left+' hari lagi':'sudah lewat'}</div><div>Pull tersisa<b>${r.rem}</b>${b.done} dari ${b.pulls} sudah${r.useT?' · '+r.useT+' dari tiket':''}</div><div>Butuh carat<b>${fmt(r.need)}</b>${r.rem-r.useT} pull × ${P}</div><div>Perkiraan carat<b>${fmt(Math.max(r.avail,0))}</b>+${fmt(r.income)} sampai berakhir${r.evc?' · event '+fmt(r.evc):''}</div><div>Carat cukup pada<b>${rdT}</b>${rdS}</div><div>Peluang dapat<b>${pc(pf(f))}</b>${f} pull lagi · target ${pc(pf(r.rem))}</div></div>
-<div class="bar"><i style="width:${pct}%"></i></div>
+<div class="bar"><i style="width:${pct}%"></i></div>${bkHtml(r)}
 <div class="trk"><span>Dicatat <b>${b.done}</b> pull · SSR <b>${b.ssr||0}</b>${b.done?' ('+pc((b.ssr||0)/b.done)+')':''}</span><button data-a="p1" data-id="${b.id}">+1 pull</button><button data-a="p10" data-id="${b.id}">+10 pull</button><button class="o" data-a="m1" data-id="${b.id}">−1 pull</button><button class="o" data-a="ssr" data-id="${b.id}">SSR +1</button><button class="o" data-a="ssrm" data-id="${b.id}">SSR −1</button><button class="o" data-a="got" data-id="${b.id}">${b.got?'Batal dapat':'Dapat ✓'}</button>${est(b)?`<button class="o" data-a="cf" data-id="${b.id}">Tandai resmi</button>`:''}</div>
 <p class="advice">${msg}</p></div>`});
 $('plan').innerHTML=h;
@@ -585,12 +587,12 @@ bindH('[data-c]',e=>{const k=e.dataset.c;c[k]=e.type=='checkbox'?e.checked:(['le
 if(!b){$('pj1').innerHTML='<p class="empty">Tambahkan banner di halaman Gacha dulu.</p>';$('pj3').innerHTML=$('pj4').innerHTML='';return}
 const st=b.st||addDays(b.end,-13),pack=S.packOn;curSt=st>today?st:today;
 const rows=b.end>=today?Econ.timeline(b.end,pack):[],sp=S.pity*P;
-$('pj1').innerHTML=`<div class="grid"><div><label>Banner incaran</label><select id="tg">${bs.map(x=>opt(x.id,esc(x.name)+' ('+fd(x.end)+')',b.id)).join('')}</select></div><div><label>Banner mulai (isi tanggal resmi)</label><input type="date" id="ts" value="${st}"></div></div>`+(()=>{
+$('pj1').innerHTML=`<div class="grid"><div><label>Banner incaran</label><select id="tg">${bs.map(x=>opt(x.id,esc(x.name)+' ('+fd(x.end)+')',b.id)).join('')}</select></div><div><label>Banner mulai (isi tanggal resmi)</label><input type="date" id="ts" value="${st}"></div><div><label>Target pity (× ${S.pity} pull)</label><input type="number" id="tp" min="0.5" step="0.5" value="${b.tp||1}"></div></div>`+(()=>{
 if(!rows.length)return'<p class="empty">Banner ini sudah berakhir.</p>';
-const s0=rows.find(r=>r.d>=st)||rows[0],e0=rows[rows.length-1],hit=rows.find(r=>r.bal>=sp),win=rows.filter(r=>r.d>=s0.d),evw=win.reduce((a,r)=>a+r.ev,0),tx=d=>S.ct+S.st+evT('c',d)+evT('s',d);
+const s0=rows.find(r=>r.d>=st)||rows[0],e0=rows[rows.length-1],hit=rows.find(r=>r.bal>=sp),win=rows.filter(r=>r.d>=s0.d),evw=win.reduce((a,r)=>a+r.ev,0),tx=d=>S.ct+S.st+evT('c',d)+evT('s',d);const tpn=b.tp||1,tpp=Math.round(tpn*S.pity),htp=rows.find(r=>r.pull+tx(r.d)>=tpp),sh=Math.max(0,(tpp-e0.pull-tx(e0.d))*P),pe=(e0.pull+tx(e0.d))/S.pity;
 const cd=r=>`${fmt(r.bal)} carat · ${r.pull} pull · ${r.pct.toFixed(1)}% spark<br>+${tx(r.d)} tiket`;
-return`<div class="stats" style="margin-top:12px"><div>Hari pertama banner<b>${fd(s0.d)}</b>${cd(s0)}${st<today?'<br>(sudah berjalan)':''}</div><div>Hari terakhir banner<b>${fd(e0.d)}</b>${cd(e0)}</div><div>Tambahan selama banner<b>+${fmt(e0.bal-s0.bal)}</b>+${e0.pull-s0.pull} pull · event dan CM ${fmt(evw)}</div><div>Target spark (${S.pity} pull)<b>${hit?fd(hit.d):'Belum tercapai'}</b>${hit?'hari ke-'+hit.n:'kurang '+fmt(sp-e0.bal)+' carat'}</div></div><p class="note" style="margin-top:8px">Ini proyeksi tabungan tanpa pull. Spark dihitung dari carat saja (${fmt(sp)} carat).</p>`})();
-$('tg').onchange=()=>{S.tgtId=+$('tg').value;done()};$('ts').onchange=()=>{if($('ts').value){b.st=$('ts').value;done()}};
+return`<div class="stats" style="margin-top:12px"><div>Hari pertama banner<b>${fd(s0.d)}</b>${cd(s0)}${st<today?'<br>(sudah berjalan)':''}</div><div>Hari terakhir banner<b>${fd(e0.d)}</b>${cd(e0)}</div><div>Tambahan selama banner<b>+${fmt(e0.bal-s0.bal)}</b>+${e0.pull-s0.pull} pull · event dan CM ${fmt(evw)}</div><div>Target ${tpn}× pity (${fmt(tpp)} pull)<b>${htp?fd(htp.d):'Belum tercapai'}</b>${htp?'hari ke-'+htp.n:'kurang '+fmt(sh)+' carat'}</div><div>Pity saat banner berakhir<b>${pe.toFixed(2)}×</b>${fmt(e0.pull+tx(e0.d))} pull, tiket ikut dihitung</div><div>Tambahan yang dibutuhkan<b>${sh>0?fmt(Math.ceil(sh/rows.length)):'0'}</b>carat per hari untuk mencapai target</div></div><p class="note" style="margin-top:8px">Ini proyeksi tabungan tanpa pull. Target pity dihitung dari pull (150 carat per pull) ditambah tiket.</p>`})();
+$('tg').onchange=()=>{S.tgtId=+$('tg').value;done()};$('ts').onchange=()=>{if($('ts').value){b.st=$('ts').value;done()}};$('tp').onchange=()=>{b.tp=Math.max(.5,+$('tp').value||1);b.pulls=Math.round(b.tp*S.pity);done()};
 const P2=Econ.PRESET,pb=[['story','+ Story Event'],['legend','+ Legend Race'],['masters','+ Masters Challenge'],['login','+ Login bonus spesial']];
 $('pj3').innerHTML=`<p class="note">Nilai carat adalah perkiraan kasar yang belum terverifikasi. Ubah sesuai pengumuman event, atau matikan dengan checkbox.</p>
 <div class="rw"><label for="tt" style="flex:none">Team Trials per minggu (tiap Senin)</label><input id="tt" type="number" min="0" value="${S.tt}"><span class="note" style="margin:0">Class 2 sekitar 35, Class 6 sekitar 375. Jangan dobel dengan “Carat per hari”.</span></div>
@@ -600,10 +602,10 @@ $('tt').onchange=()=>{S.tt=Math.max(0,+$('tt').value||0);done()};
 bindC('[data-pr]',e=>{P2[e.dataset.pr].forEach(([n,cc,m,len])=>S.uev.push({id:Date.now()+Math.random(),n,c:cc,m,s:curSt,e:addDays(curSt,len-1),on:true}));done()});
 bindH('[data-u]',e=>{const v=S.uev.find(x=>x.id==e.dataset.u),f=e.dataset.f;if(f=='on')v.on=e.checked;else if(f=='c')v.c=Math.max(0,+e.value||0);else if(f=='s'||f=='e'){if(!e.value)return;v[f]=e.value;if(v.e<v.s)v[f=='s'?'e':'s']=e.value}else v[f]=e.value;done()});
 bindC('[data-ud]',e=>{S.uev=S.uev.filter(x=>x.id!=e.dataset.ud);done()});
-const hit=rows.find(r=>r.bal>=sp),bd=r=>{const o=[];if(r.d==st)o.push(['s','Banner Dimulai']);if(hit&&r.d==hit.d)o.push(['s','Target Spark '+fmt(sp)+' Tercapai']);if(r.it.some(x=>x.k=='cm'))o.push(['c','Payout CM']);if(r.d==b.end)o.push(['e','Hari Terakhir Banner']);return o};
+const tix=d=>S.ct+S.st+evT('c',d)+evT('s',d),PT=[...Array(Math.max(1,Math.ceil(b.tp||1)))].map((_,i)=>{const q=rows.find(r=>r.pull+tix(r.d)>=(i+1)*S.pity);return[i+1,q&&q.d]}).filter(x=>x[1]),bd=r=>{const o=[];if(r.d==st)o.push(['s','Banner Dimulai']);PT.forEach(([k,d])=>{if(d==r.d)o.push(['s','Pity '+k+'× tercapai'])});if(r.it.some(x=>x.k=='cm'))o.push(['c','Payout CM']);if(r.d==b.end)o.push(['e','Hari Terakhir Banner']);return o};
 const R2=rows.map(r=>({r,b:bd(r)})).filter(x=>S.pf=='all'||x.b.length||x.r.ev>=100);
 $('pj4').innerHTML=rows.length?`<div class="rw"><label for="pf" style="flex:none">Tampilan</label><select id="pf">${opt('all','Tampilkan semua hari',S.pf)}${opt('ms','Hanya hari dengan pemasukan besar atau milestone',S.pf)}</select></div>
-<div class="tw"><table class="pt"><thead><tr><th>Tanggal</th><th>Sumber pemasukan</th><th class="n">+Carat</th><th class="n">Total</th><th class="n">Pull</th><th class="n">Spark</th></tr></thead><tbody>${R2.map(({r,b:g})=>`<tr class="${g.length?'hl':''}"><td>${fd(r.d)}<br><small>Hari ke-${r.n}</small></td><td>${g.map(([k,l])=>`<span class="bdg ${k}">${l}</span>`).join('')}${r.it.map(x=>`${esc(x.l)} <small>+${fmt(x.c)}</small>`).join('<br>')||'<small>Sudah diabsen</small>'}</td><td class="n">+${fmt(r.add)}</td><td class="n">${fmt(r.bal)}</td><td class="n">${r.pull}</td><td class="n">${r.pct.toFixed(1)}%</td></tr>`).join('')||'<tr><td colspan="6">Tidak ada hari yang cocok.</td></tr>'}</tbody></table></div><p class="note" style="margin-top:8px">Hari yang sudah dicentang di kalender absen tidak dihitung lagi. Milestone = hari bertanda atau pemasukan event/CM ≥ 100 carat.</p>`:'';
+<div class="tw"><table class="pt"><thead><tr><th>Tanggal</th><th>Sumber pemasukan</th><th class="n">+Carat</th><th class="n">Total</th><th class="n">Pull</th><th class="n">Pity</th></tr></thead><tbody>${R2.map(({r,b:g})=>`<tr class="${g.length?'hl':''}"><td>${fd(r.d)}<br><small>Hari ke-${r.n}</small></td><td>${g.map(([k,l])=>`<span class="bdg ${k}">${l}</span>`).join('')}${r.it.map(x=>`${esc(x.l)} <small>+${fmt(x.c)}</small>`).join('<br>')||'<small>Sudah diabsen</small>'}</td><td class="n">+${fmt(r.add)}</td><td class="n">${fmt(r.bal)}</td><td class="n">${r.pull}</td><td class="n">${((r.pull+tix(r.d))/S.pity).toFixed(2)}×</td></tr>`).join('')||'<tr><td colspan="6">Tidak ada hari yang cocok.</td></tr>'}</tbody></table></div><p class="note" style="margin-top:8px">Hari yang sudah dicentang di kalender absen tidak dihitung lagi. Milestone = hari bertanda atau pemasukan event/CM ≥ 100 carat.</p>`:'';
 if(rows.length)$('pf').onchange=()=>{S.pf=$('pf').value;done()}}
 const r6=render;render=function(){r6();rProj()};render();
 })();
@@ -663,6 +665,27 @@ document.querySelectorAll('[data-ra]').forEach(e=>e.onclick=()=>{R.sk.push({id:D
 document.querySelectorAll('[data-rk]').forEach(e=>e.onchange=()=>{const s=R.sk.find(x=>x.id==e.dataset.rk),f=e.dataset.f;s[f]=f=='p'?+e.value||0:f=='n'?e.value.slice(0,60):e.value;if(f=='t'||f=='n')s.chk=false;done()});
 document.querySelectorAll('[data-rd]').forEach(e=>e.onclick=()=>{R.sk=R.sk.filter(x=>x.id!=e.dataset.rd);done()})}
 const r7=render;render=function(){r7();rRate()};render();
+})();
+
+/* ===== 3e. Database kartu dan karakter untuk Koleksi, Incaran, Build ===== */
+(()=>{
+const SUP={
+Speed:'Silence Suzuka,Tokai Teio,Gold City,Sakura Bakushin O,Nishino Flower,Biko Pegasus,Special Week,Twin Turbo,Kitasan Black,Kawakami Princess,Narita Brian,Sweep Tosho,Taiki Shuttle,Gold Ship,Zenno Rob Roy,Mayano Top Gun,Silence Suzuka,Matikanefukukitaru,Tosen Jordan,Narita Top Road,Air Shakur,Seeking the Pearl,Agnes Tachyon,Maruzensky,Daitaku Helios,Mejiro Ardan,Mihono Bourbon,Eishin Flash,Marvelous Sunday,Jungle Pocket,Air Groove,Fine Motion,Gentildonna,Still in Love,Victoire Pisa,Efforia,Symboli Kris S,Rhein Kraft',
+Stamina:'Gold Ship,Seiun Sky,Tamamo Cross,Super Creek,Mejiro McQueen,Rice Shower,Satono Diamond,Sakura Chiyono O,Nakayama Festa,Winning Ticket,Mihono Bourbon,Silence Suzuka,Narita Brian,Manhattan Cafe,Meisho Doto,Mejiro Bright,Symboli Rudolf,Ikuno Dictus,Zenno Rob Roy,Manhattan Cafe,Biwa Hayahide,Mejiro Palmer,Symboli Kris S,Sakura Laurel,Special Week,Admire Vega,Cheval Grand,Duramente,Rulership',
+Power:'Vodka,El Condor Pasa,Smart Falcon,Oguri Cap,Yaeno Muteki,Winning Ticket,Rice Shower,Bamboo Memory,Daiwa Scarlet,King Halo,Tokai Teio,Tamamo Cross,Daitaku Helios,Marvelous Sunday,Admire Vega,Agnes Digital,Daiwa Scarlet,Kawakami Princess,Haru Urara,Air Groove,Daiichi Ruby,Narita Brian,Grass Wonder,Biko Pegasus,Tanino Gimlet,Mayano Top Gun,Espoir City,Gran Alegria,Vodka,Buena Vista,Tosen Jordan,Gran Alegria,Mayano Top Gun,Symboli Kris S',
+Guts:'Special Week,Grass Wonder,Ines Fujin,Winning Ticket,Haru Urara,Mejiro Palmer,Matikanetannhauser,Hishi Akebono,Mejiro Ryan,Twin Turbo,Ikuno Dictus,Yukino Bijin,Sakura Bakushin O,Marvelous Sunday,Bamboo Memory,El Condor Pasa,Special Week,Sakura Chiyono O,Twin Turbo,Shinko Windy,Yaeno Muteki,K.S.Miracle,Symboli Kris S,Daiwa Scarlet,Silence Suzuka,Blast Onepiece,Curren Chan,Daiichi Ruby',
+Wit:'Fine Motion,Air Shakur,Yukino Bijin,Mejiro Dober,Nice Nature,Seiun Sky,Biwa Hayahide,Mihono Bourbon,Curren Chan,Narita Taishin,Nishino Flower,Satono Diamond,Sirius Symboli,Mr. C.B.,Rice Shower,Matikanetannhauser,Nakayama Festa,Tokai Teio,Air Groove,Sweep Tosho,Hishi Akebono,Mejiro Ramonu,Oguri Cap,T.M. Opera O,Copano Rickey,Narita Taishin,Symboli Kris S,Daring Heart,Forever Young',
+Pal:'Tazuna Hayakawa,Kashimoto Riko,Light Hello,Anshinzawa Sasami,Casino Drive',
+Group:'Heirs to the Throne,Team Sirius,Darley Arabian'};
+const ALL=[];Object.entries(SUP).forEach(([t,s])=>{const c={};s.split(',').forEach(n=>{c[n]=(c[n]||0)+1;ALL.push({t,n:n+' ('+t+' SSR)'+(c[n]>1?' #'+c[n]:'')})})});
+const chars=[...new Set(CAT.flatMap(r=>(r[2]||'').split(' & ')).map(s=>s.replace(/\s*\(.*?\)\s*/g,'').replace(/\s*\(rerun\)/,'').trim()).filter(Boolean))].sort();
+document.querySelector('main').insertAdjacentHTML('beforeend',`<datalist id="dlc">${chars.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`);
+$('cn').parentNode.insertAdjacentHTML('afterbegin',`<select id="cf" aria-label="Filter tipe kartu" style="flex:0 0 130px"><option value="all">Semua tipe</option>${['Speed','Stamina','Power','Guts','Wit','Pal','Group'].map(t=>`<option>${t}</option>`).join('')}</select>`);
+$('cn').parentNode.insertAdjacentHTML('beforebegin',`<p class="note">Pilih dari daftar (${ALL.length} kartu SSR yang sudah rilis di Global, ditambah kartu dari banner mendatang) atau ketik sendiri. Gunakan format “Nama (Tipe SSR)” supaya tipenya terbaca di deck.</p>`);
+const fill=()=>{const f=$('cf').value,cat=CAT.flatMap(r=>r[3]?r[3].split(' & '):[]).filter(n=>f=='all'||n.includes('('+f+' ')),names=[...new Set([...ALL.filter(x=>f=='all'||x.t==f).map(x=>x.n),...cat])];$('dls').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('')};
+$('cf').onchange=fill;fill();
+$('wt').onchange=()=>$('wn').setAttribute('list',$('wt').value=='c'?'dlc':'dls');
+$('bcn').setAttribute('list','dlc');
 })();
 
 /* ===== 4. Halaman (tab) dan routing hash ===== */
