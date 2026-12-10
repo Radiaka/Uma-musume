@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Planner Gacha Uma Musume</title>
-<meta name="claude:search" content="Planner gacha untuk Uma Musume Pretty Derby versi global. Pengguna memilih banner karakter atau support card, mengisi carat, tiket, dan sumber carat harian, lalu halaman menghitung apakah tabungan cukup sebelum tiap banner berakhir, dengan peluang dapat target, pelacak pull, progres jaminan tukar, skenario, saran prioritas, grafik proyeksi, dan ekspor rencana jadi gambar. Hadiah Champions Meeting dan League of Heroes yang akan datang otomatis dihitung ke proyeksi (asumsi terendah, bisa diubah). Ada target pity per banner dan katalog banner Global yang diperbarui Desember 2026, serta database support card SSR untuk koleksi. Ada katalog perkiraan banner Global Desember 2026 sampai Maret 2027, kalender absen, cadangan data, koleksi support card dengan pengecek deck, daftar incaran, catatan build karakter, checklist harian dan mingguan, pelacak resource, dan hitung mundur event. Ada kalkulator rating karakter (status, unique skill, skill yang bisa dibaca dari foto, rank). Terbagi lima halaman lewat tab: Gacha, Proyeksi, Rating (ringkasan awal dan akhir banner, kalkulator Champions Meeting, event, tabel proyeksi harian dengan progres spark), Koleksi dan Build, serta Lainnya. Bernuansa lintasan pacuan hijau dan pink.">
+<meta name="claude:search" content="Planner gacha untuk Uma Musume Pretty Derby versi global. Pengguna memilih banner karakter atau support card dari katalog, mengisi carat, tiket, dan sumber carat harian, lalu halaman menghitung apakah tabungan cukup sebelum tiap banner berakhir, dengan peluang dapat target, pelacak pull dan jaminan tukar, hadiah Champions Meeting dan event, skenario, saran prioritas, grafik, dan ekspor rencana jadi gambar. Halaman Proyeksi menampilkan target pity, kalkulator Champions Meeting, event, dan tabel proyeksi harian. Ada target jumlah salinan dengan simulasi 10.000 percobaan, target carat per tanggal, salin ringkasan teks, dan baca carat dari foto. Ada daftar incaran, kalender absen, dan cadangan data. Bernuansa lintasan pacuan hijau dan pink.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -84,7 +84,7 @@ button.ghost:hover{color:var(--ink);background:var(--bg)}
 .lane{position:relative;padding:14px 16px 14px 20px;border-left:6px solid var(--turf);background:var(--card);border-radius:0 var(--r) var(--r) 0;margin-bottom:12px;box-shadow:var(--sh)}
 .lane.bad{border-color:var(--pink)}.lane b{font-size:1.05rem}
 .pr{display:inline-flex;align-items:center;gap:6px;margin:0 0 0 8px}.pr select{width:auto;padding:2px 6px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0 4px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0 4px}@media (min-width:600px){.stats{grid-template-columns:repeat(3,1fr)}}
 .stats div{background:var(--bg);border-radius:var(--r-sm);padding:8px 10px;font-size:.8rem;color:var(--mute)}
 .stats b{display:block;font-size:1rem;color:var(--ink)}
 .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:8px}
@@ -214,7 +214,9 @@ if(+S.tt>0&&new Date(d+'T00:00').getDay()==1)o.push({l:'Reset Team Trials minggu
 function timeline(to,pack){let bal=S.carats;const rows=[],sp=S.pity*P;
 for(let d=today,i=1;d<=to&&i<=400;d=addDays(d,1),i++){const it=[...(S.checks[d]?[]:daily(d,pack)),...items(d)],add=it.reduce((a,x)=>a+x.c,0);bal+=add;
 rows.push({d,n:i,it,add,ev:it.filter(x=>x.k!='day').reduce((a,x)=>a+x.c,0),bal,pull:Math.floor(bal/P),pct:Math.min(100,bal/sp*100)})}return rows}
-return{PRESET,CFG0,cmReward,cmWarn,syncCM,items,timeline}})();
+function pk(n,r,k,done,pity){const need=k-(Math.floor((done+n)/pity)-Math.floor(done/pity));if(need<=0)return 1;if(r<=0)return 0;if(r>=1)return 1;let q=Math.pow(1-r,n),s=q;for(let i=0;i<need-1&&i<n;i++){q*=(n-i)/(i+1)*r/(1-r);s+=q}return Math.max(0,1-s)}
+function sim(r,k,done,pity,N=10000){const a=[];for(let t=0;t<N;t++){let hits=0,j=0;while(hits<k&&j<3000){j++;if(Math.random()<r)hits++;if(Math.floor((done+j)/pity)>Math.floor((done+j-1)/pity))hits++}a.push(j)}a.sort((x,y)=>x-y);const q=f=>a[Math.min(N-1,Math.floor(N*f))];return{p50:q(.5),p90:q(.9),p99:q(.99),mean:Math.round(a.reduce((x,y)=>x+y,0)/N)}}
+return{PRESET,CFG0,cmReward,cmWarn,syncCM,items,timeline,pk,sim}})();
 
 const evT=(t,end)=>evList().reduce((a,e)=>a+(e.d>=today&&e.d<=end?(+S.auto[e.k]['t'+t]||0):0),0);
 /* ===== 1. Inti: state, katalog banner, render dasar, absen, cadangan ===== */
@@ -344,7 +346,7 @@ save();render();armed=0;$('rs').textContent='Pulihkan data';$('imp').value='';sa
 /* ===== 2. Perencanaan: sumber carat, peluang, tracker, skenario, grafik, ekspor ===== */
 (()=>{
 const UPD='8 Des 2026',TYN={c:'Karakter',s:'Support'},THN={auto:'Otomatis',light:'Terang',dark:'Gelap'};
-const sorted=()=>[...S.banners].sort((a,b)=>a.end.localeCompare(b.end));
+const sorted=()=>[...S.banners].sort((a,b)=>a.end.localeCompare(b.end)||(b.pr||2)-(a.pr||2));
 const est=b=>!b.cf&&CAT.some(r=>r[1]==b.end&&(r[2]==b.name||r[3]==b.name)&&!/terkonfirmasi|berjalan/i.test(r[0]));
 const pc=x=>(x>=.9995?'100':(x*100).toFixed(1))+'%';
 const ensure=()=>{S.extra=S.extra||{};S.src=S.src||[{n:'Total harian',v:S.daily}];S.rate=S.rate||{c:.75,s:.75};S.pity=S.pity||200;S.cards=S.cards||[];S.ev=S.ev||[];S.reset=S.reset||'';S.packV=S.packV??50;S.packOn=!!S.packOn;S.theme=S.theme||'auto';S.banners.forEach(b=>{b.done=b.done||0;b.pr=b.pr||2})};
@@ -355,12 +357,12 @@ const setV=(id,v)=>{const e=$(id);if(document.activeElement!==e)e.value=v};
 const upd=()=>{S.daily=S.src.reduce((a,x)=>a+(+x.v||0),0);$('daily').value=S.daily};
 const done=()=>{save();render()};
 function sim(sel,bonus){let spent=0;const tk={c:S.ct,s:S.st},gT={},dly=S.daily+bonus,inc2=d=>(S.checks[d]?0:dly+(+S.extra[d]||0))+evC(d);
-return sel.map(b=>{const rem=b.got?0:Math.max(0,b.pulls-(b.done||0)),cumT=evT(b.type,b.end);tk[b.type]+=Math.max(0,cumT-(gT[b.type]||0));gT[b.type]=Math.max(gT[b.type]||0,cumT);const useT=Math.min(tk[b.type],rem);tk[b.type]-=useT;
+return sel.map(b=>{const rem=(b.got||b.end<today)?0:Math.max(0,b.pulls-(b.done||0)),cumT=evT(b.type,b.end);tk[b.type]+=Math.max(0,cumT-(gT[b.type]||0));gT[b.type]=Math.max(gT[b.type]||0,cumT);const useT=Math.min(tk[b.type],rem);tk[b.type]-=useT;
 const need=(rem-useT)*P;let income=0,evc=0;const bk={},lst=[];if(b.end>=today)for(let d=today;d<=b.end;d=addDays(d,1)){income+=inc2(d);Econ.items(d).forEach(x=>{evc+=x.c;bk[x.k]=(bk[x.k]||0)+x.c;const q=lst.find(y=>y.l==x.l);q?(q.c+=x.c,q.d2=d):lst.push({l:x.l,c:x.c,d1:d,d2:d})})}
 const avail=S.carats+income-spent,base=S.carats-spent;let acc=base,d=today,g=0;
 while(acc<need&&g<800){acc+=inc2(d);if(acc>=need)break;d=addDays(d,1);g++}
-const sp=Math.min(need,Math.max(avail,0));spent+=sp;
-return{b,rem,useT,need,income,evc,bk,lst,avail,sp,ok:avail>=need,rd:acc>=need?d:null,left:diff(today,b.end)+1,short:need-avail,canPull:Math.floor(Math.max(avail,0)/P)+useT}})}
+const sp=(S.skipShort&&avail<need)?0:Math.min(need,Math.max(avail,0));spent+=sp;
+return{b,rem,useT,need,income,evc,bk,lst,avail,sp,pri:spent-sp,ok:avail>=need,rd:acc>=need?d:null,left:diff(today,b.end)+1,short:need-avail,canPull:Math.floor(Math.max(avail,0)/P)+useT}})}
 // ---- sisipkan elemen baru
 document.querySelector('header').insertAdjacentHTML('afterend','<div class="box alerts" id="alerts" aria-live="polite" style="margin-bottom:12px"></div>');
 document.querySelector('header').insertAdjacentHTML('beforeend','<button id="th" class="tbtn"></button>');
@@ -374,12 +376,7 @@ document.querySelector('main .box.grid').insertAdjacentHTML('afterend',`<div cla
 <p class="note" style="margin-top:8px">Nilai rate awal hanya perkiraan. Sesuaikan dengan info resmi game. Jam reset dipakai untuk hitung mundur dan pengingat.</p></div>`);
 $('cat').insertAdjacentHTML('beforebegin','<p class="note">Data katalog diperbarui '+UPD+'. Label “perkiraan” di rencana hilang setelah kamu mengubah tanggal akhir atau menekan “Tandai resmi”.</p>');
 $('plan').insertAdjacentHTML('afterend','<div class="box" id="scen" style="margin-top:10px"></div><div class="box" id="chart" style="margin-top:10px"></div>');
-const sup=[...new Set(CAT.flatMap(r=>r[3]?r[3].split(' & '):[]).concat(META.map(m=>m[0])))];
-document.querySelector('main').insertAdjacentHTML('beforeend',`<datalist id="dls">${sup.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
-<h2><span>6</span>Koleksi support card</h2><div class="box"><p class="note">Catat kartu yang kamu punya beserta level limit break (LB 0–4).</p>
-<div class="rw"><input id="cn" list="dls" placeholder="Nama kartu"><select id="clb" aria-label="Limit break">${[0,1,2,3,4].map(i=>`<option value="${i}">LB ${i}</option>`).join('')}</select><button id="ca">Tambah</button></div><div id="cards"></div></div>
-<h2><span>7</span>Hitung mundur event</h2><div class="box"><p class="note">Champions Meeting, Legend Race, atau event lain yang ingin dipantau.</p>
-<div class="rw"><input id="en" placeholder="Nama event"><input id="evd" type="date" aria-label="Tanggal event"><button id="ea">Tambah</button></div><div id="evs"></div></div>`);
+
 $('mk').parentNode.insertAdjacentHTML('beforeend','<button id="jdl" class="alt">Unduh JSON</button><button id="ics" class="alt">Ekspor kalender (.ics)</button>');
 $('rs').parentNode.insertAdjacentHTML('beforeend','<input id="jf" type="file" accept=".json,application/json" aria-label="Pilih file cadangan JSON" style="max-width:100%">');
 // ---- unduhan
@@ -401,8 +398,6 @@ $('rsp').onchange=()=>{S.rate.s=Math.max(0,+$('rsp').value||0);done()};
 $('py').onchange=()=>{S.pity=Math.max(1,+$('py').value||200);done()};
 $('rt').onchange=()=>{S.reset=$('rt').value;done()};
 $('th').onclick=()=>{S.theme={auto:'light',light:'dark',dark:'auto'}[S.theme];applyTheme();done()};
-$('ca').onclick=()=>{const n=$('cn').value.trim();if(!n)return;S.cards.push({id:Date.now(),n,lb:+$('clb').value});$('cn').value='';done()};
-$('ea').onclick=()=>{const n=$('en').value.trim(),d=$('evd').value;if(!n||!d)return;S.ev.push({id:Date.now(),n,d});$('en').value=$('evd').value='';done()};
 // ---- render tambahan
 function rAdv(){
 $('srcs').innerHTML=S.src.map((x,i)=>`<div class="rw"><input value="${esc(x.n)}" data-sn="${i}" aria-label="Nama sumber"><input type="number" min="0" value="${x.v}" data-sv="${i}" aria-label="Carat per hari"><button class="ghost" data-sd="${i}" aria-label="Hapus sumber">✕</button></div>`).join('')||'<p class="empty">Belum ada sumber.</p>';
@@ -411,33 +406,32 @@ $('xs').innerHTML=xs.map(([d,v])=>`<div class="rw"><span>${fd(d)}</span><b>+${fm
 bindH('[data-sn]',e=>{S.src[e.dataset.sn].n=e.value;done()});bindH('[data-sv]',e=>{S.src[e.dataset.sv].v=Math.max(0,+e.value||0);upd();done()});
 bindC('[data-sd]',e=>{S.src.splice(+e.dataset.sd,1);upd();done()});bindC('[data-xd]',e=>{delete S.extra[e.dataset.xd];done()});
 setV('rc',S.rate.c);setV('rsp',S.rate.s);setV('py',S.pity);setV('rt',S.reset);$('th').textContent='Tema: '+THN[S.theme];
-const mx=S.cards.filter(c=>c.lb==4).length;
-$('cards').innerHTML=(S.cards.length?`<p class="note">${S.cards.length} kartu · ${mx} sudah LB 4</p>`:'<p class="empty">Belum ada kartu.</p>')+S.cards.map(c=>`<div class="rw"><span>${esc(c.n)}</span><select data-lb="${c.id}" aria-label="LB ${esc(c.n)}">${[0,1,2,3,4].map(i=>`<option value="${i}" ${c.lb==i?'selected':''}>LB ${i}</option>`).join('')}</select><button class="ghost" data-cd="${c.id}" aria-label="Hapus">✕</button></div>`).join('');
-bindH('[data-lb]',e=>{S.cards.find(c=>c.id==e.dataset.lb).lb=+e.value;done()});bindC('[data-cd]',e=>{S.cards=S.cards.filter(c=>c.id!=e.dataset.cd);done()});
-$('evs').innerHTML=[...S.ev].sort((a,b)=>a.d.localeCompare(b.d)).map(v=>{const n=diff(today,v.d);return`<div class="rw"><span><b>${esc(v.n)}</b> · ${fd(v.d)}</span><b>${n>0?n+' hari lagi':n==0?'Hari ini!':'Sudah lewat'}</b><button class="ghost" data-ed="${v.id}" aria-label="Hapus">✕</button></div>`}).join('')||'<p class="empty">Belum ada event.</p>';
-bindC('[data-ed]',e=>{S.ev=S.ev.filter(v=>v.id!=e.dataset.ed);done()})}
+}
+window.__sim=window.__sim||{};
+function simHtml(r){const b=r.b,k=(b.cp||1)-(b.hits||0),s=window.__sim[b.id];if(k<=0)return'';
+return`<details class="inc" ${s?'open':''}><summary>Simulasi 10.000 percobaan</summary>${s?`<ul><li>Median <b>${s.p50}</b> pull · 90% selesai dalam <b>${s.p90}</b> pull · 99% dalam <b>${s.p99}</b> pull</li><li>Rata-rata ${s.mean} pull. Dengan ${s.f} pull yang bisa dibayar: <b>${pc(s.ok)}</b> berhasil mendapat ${k} salinan</li></ul>`:'<p class="note">Belum dijalankan.</p>'}<button class="chip" data-sim="${b.id}" data-f="${Math.min(r.rem,r.canPull)}">Jalankan simulasi</button></details>`}
 const KL={cm:'Champions Meeting',loh:'League of Heroes',ev:'Event',tt:'Team Trials'};
 function bkHtml(r){const rows=[['Absen harian dan carat khusus',r.income-r.evc],...Object.entries(r.bk).map(([k,v])=>[KL[k]||k,v])].filter(x=>x[1]>0);
 return`<details class="inc"><summary>Rincian pemasukan: +${fmt(r.income)} carat</summary><ul>${rows.map(x=>`<li>${x[0]}: <b>+${fmt(x[1])}</b></li>`).join('')}</ul>${r.lst.length?`<p class="note">Jadwal event dan CM yang dihitung:</p><ul>${r.lst.map(x=>`<li>${x.d1==x.d2?fd(x.d1):fd(x.d1)+' – '+fd(x.d2)}: ${esc(x.l)} <b>+${fmt(x.c)}</b></li>`).join('')}</ul>`:'<p class="note">Belum ada event atau CM sebelum banner ini berakhir.</p>'}</details>`}
 function rPlan(sel,R){
-const okN=R.filter(r=>r.ok).length,tot=R.reduce((a,r)=>a+r.need,0);
-let h=sel.length?`<div class="box overview"><strong>${okN} dari ${sel.length} banner aman.</strong> Total butuh ${fmt(tot)} carat. Event dan CM yang sudah dihitung: +${fmt(R.length?R[R.length-1].evc:0)} carat.<span class="note" style="display:block;margin:4px 0 0">Dihitung berurutan dari banner yang berakhir paling cepat. Pull yang sudah dicatat mengurangi target.</span></div>`:'<p class="empty">Pilih minimal satu banner di langkah 2 untuk melihat rencana.</p>';
+const act=R.filter(r=>r.b.end>=today),okN=act.filter(r=>r.ok).length,tot=R.reduce((a,r)=>a+r.need,0);
+let h=sel.length?`<div class="box overview"><strong>${okN} dari ${act.length} banner aman.</strong> Total butuh ${fmt(tot)} carat. Event dan CM yang sudah dihitung: +${fmt(R.length?R[R.length-1].evc:0)} carat.${(()=>{const q=R.find(r=>!r.ok&&!r.b.got&&r.b.end>=today);return q?` Paling mendesak: ${esc(q.b.name)}, perlu tambahan ±${fmt(Math.ceil(q.short/Math.max(1,q.left)))} carat per hari.`:''})()}<span class="note" style="display:block;margin:4px 0 0">Dihitung berurutan dari banner yang berakhir paling cepat. Pull yang sudah dicatat mengurangi target.</span></div>`:'<p class="empty">Pilih minimal satu banner di langkah 2 untuk melihat rencana.</p>';
 R.forEach((r,i)=>{const b=r.b,t=b.type,rt=S.rate[t]/100,f=Math.min(r.rem,r.canPull);
-const pf=n=>b.got?1:(b.done+n>=S.pity?1:1-Math.pow(1-rt,n)),pct=r.need?Math.min(100,Math.max(0,r.avail/r.need*100)):100;
+const kneed=Math.max(0,(b.cp||1)-(b.hits||0)),pf=n=>b.got||!kneed?1:Econ.pk(n,rt,kneed,b.done,S.pity),pct=r.need?Math.min(100,Math.max(0,r.avail/r.need*100)):100;
 const rdT=r.rd?(r.rd==today?'Sekarang':fd(r.rd)):'—',rdS=r.rd?(r.rd<=b.end?(r.rd==today?'carat sudah cukup':diff(today,r.rd)+' hari lagi'):'telat '+diff(b.end,r.rd)+' hari'):'tidak tercapai';
 const msg=b.got?'Target sudah didapat. Sisa carat lanjut ke banner berikutnya.':b.end<today?'Banner ini sudah berakhir. Hapus atau ubah tanggalnya.':r.ok?`Aman. Setelah ${r.rem} pull lagi, sisa ±${fmt(r.avail-r.need)} carat lanjut ke banner berikutnya.`:`Kurang ${fmt(r.short)} carat (±${Math.ceil(r.short/P)} pull). Tambah ±${fmt(Math.ceil(r.short/Math.max(1,r.left)))} carat/hari, turunkan target ke ${r.canPull} pull, atau lepas banner lain.`;
-h+=`<div class="lane ${r.ok||b.got?'':'bad'}"><b>${i+1}. ${esc(b.name)}</b><span class="badge">${b.got?'Dapat':r.ok?'Aman':'Kurang'}</span> <span class="tag">${TYN[t]}</span>${est(b)?' <span class="tag est" title="Tanggal akhir masih perkiraan">perkiraan</span>':''}
-<label class="pr">Prioritas <select data-pr="${b.id}">${[1,2,3].map(v=>`<option value="${v}" ${b.pr==v?'selected':''}>${['','Rendah','Normal','Tinggi'][v]}</option>`).join('')}</select></label>
-<div class="stats"><div>Berakhir<b>${fd(b.end)}</b>${r.left>0?r.left+' hari lagi':'sudah lewat'}</div><div>Pull tersisa<b>${r.rem}</b>${b.done} dari ${b.pulls} sudah${r.useT?' · '+r.useT+' dari tiket':''}</div><div>Butuh carat<b>${fmt(r.need)}</b>${r.rem-r.useT} pull × ${P}</div><div>Perkiraan carat<b>${fmt(Math.max(r.avail,0))}</b>+${fmt(r.income)} sampai berakhir${r.evc?' · event '+fmt(r.evc):''}</div><div>Carat cukup pada<b>${rdT}</b>${rdS}</div><div>Peluang dapat<b>${pc(pf(f))}</b>${f} pull lagi · target ${pc(pf(r.rem))}</div></div>
-<div class="bar"><i style="width:${pct}%"></i></div>${bkHtml(r)}
-<div class="trk"><span>Dicatat <b>${b.done}</b> pull · SSR <b>${b.ssr||0}</b>${b.done?' ('+pc((b.ssr||0)/b.done)+')':''}</span><button data-a="p1" data-id="${b.id}">+1 pull</button><button data-a="p10" data-id="${b.id}">+10 pull</button><button class="o" data-a="m1" data-id="${b.id}">−1 pull</button><button class="o" data-a="ssr" data-id="${b.id}">SSR +1</button><button class="o" data-a="ssrm" data-id="${b.id}">SSR −1</button><button class="o" data-a="got" data-id="${b.id}">${b.got?'Batal dapat':'Dapat ✓'}</button>${est(b)?`<button class="o" data-a="cf" data-id="${b.id}">Tandai resmi</button>`:''}</div>
+h+=`<div class="lane ${r.ok||b.got?'':'bad'}"><b>${i+1}. ${esc(b.name)}</b><span class="badge">${b.got?'Dapat':b.end<today?'Berakhir':r.ok?'Aman':'Kurang'}</span> <span class="tag">${TYN[t]}</span>${est(b)?' <span class="tag est" title="Tanggal akhir masih perkiraan">perkiraan</span>':''}
+<label class="pr">Prioritas <select data-pr="${b.id}">${[1,2,3].map(v=>`<option value="${v}" ${b.pr==v?'selected':''}>${['','Rendah','Normal','Tinggi'][v]}</option>`).join('')}</select></label><label class="pr">Salinan <select data-cp="${b.id}">${[1,2,3,4,5,6].map(v=>`<option value="${v}" ${(b.cp||1)==v?'selected':''}>${v}</option>`).join('')}</select></label>
+<div class="stats"><div>Berakhir<b>${fd(b.end)}</b>${r.left>0?r.left+' hari lagi':'sudah lewat'}</div><div>Pull tersisa<b>${r.rem}</b>${b.done} dari ${b.pulls} sudah${r.useT?' · '+r.useT+' dari tiket':''}</div><div>Butuh carat<b>${fmt(r.need)}</b>${r.rem-r.useT} pull × ${P}</div><div>Carat tersedia<b>${fmt(Math.max(r.avail,0))}</b>${fmt(S.carats)} + ${fmt(r.income)} pemasukan${r.pri?' − '+fmt(r.pri)+' dipakai banner sebelumnya':''}</div><div>Carat cukup pada<b>${rdT}</b>${rdS}</div><div>Peluang dapat<b>${pc(pf(f))}</b>${f} pull lagi · target ${pc(pf(r.rem))}</div></div>
+<div class="bar"><i style="width:${pct}%"></i></div>${bkHtml(r)}${simHtml(r)}
+<div class="trk"><span>Dicatat <b>${b.done}</b> pull · SSR <b>${b.ssr||0}</b>${b.done?' ('+pc((b.ssr||0)/b.done)+')':''}</span><button data-a="p1" data-id="${b.id}">+1 pull</button><button data-a="p10" data-id="${b.id}">+10 pull</button><button class="o" data-a="m1" data-id="${b.id}">−1 pull</button><button class="o" data-a="ssr" data-id="${b.id}">SSR +1</button><button class="o" data-a="ssrm" data-id="${b.id}">SSR −1</button><button class="o" data-a="got" data-id="${b.id}">Dapat +1 (${b.hits||0}/${b.cp||1})</button>${b.hits?`<button class="o" data-a="gotm" data-id="${b.id}">Dapat −1</button>`:''}${est(b)?`<button class="o" data-a="cf" data-id="${b.id}">Tandai resmi</button>`:''}</div>
 <p class="advice">${msg}</p></div>`});
 $('plan').innerHTML=h;
-bindH('[data-pr]',e=>{S.banners.find(x=>x.id==e.dataset.pr).pr=+e.value;done()});
+bindH('[data-pr]',e=>{S.banners.find(x=>x.id==e.dataset.pr).pr=+e.value;done()});bindH('[data-cp]',e=>{const b=S.banners.find(x=>x.id==e.dataset.cp);b.cp=+e.value;b.got=(b.hits||0)>=b.cp;done()});bindC('[data-sim]',e=>{const b=S.banners.find(x=>x.id==e.dataset.sim),k=Math.max(1,(b.cp||1)-(b.hits||0)),rt=S.rate[b.type]/100,s=Econ.sim(rt,k,b.done,S.pity);s.f=+e.dataset.f;s.ok=Econ.pk(s.f,rt,k,b.done,S.pity);window.__sim[b.id]=s;render()});
 bindC('[data-a]',e=>{const b=S.banners.find(x=>x.id==e.dataset.id),a=e.dataset.a,k=b.type+'t';
-const pull=n=>{for(let i=0;i<n;i++){if(S[k]>0){S[k]--;b.tk=(b.tk||0)+1}else S.carats=Math.max(0,S.carats-P);b.done++}};
+const pull=n=>{let x=0;for(let i=0;i<n;i++){if(S[k]>0){S[k]--;b.tk=(b.tk||0)+1}else if(S.carats>=P)S.carats-=P;else{x++;continue}b.done++}if(x)window.__note='Carat tidak cukup untuk '+x+' pull, hanya '+(n-x)+' pull yang dicatat.'};
 if(a=='p1')pull(1);else if(a=='p10')pull(10);else if(a=='m1'&&b.done>0){b.done--;if(b.tk>0){b.tk--;S[k]++}else S.carats+=P}
-else if(a=='ssr')b.ssr=(b.ssr||0)+1;else if(a=='ssrm')b.ssr=Math.max(0,(b.ssr||0)-1);else if(a=='got')b.got=!b.got;else if(a=='cf')b.cf=true;
+else if(a=='ssr')b.ssr=(b.ssr||0)+1;else if(a=='ssrm')b.ssr=Math.max(0,(b.ssr||0)-1);else if(a=='got'){b.hits=(b.hits||0)+1;b.got=b.hits>=(b.cp||1)}else if(a=='gotm'){b.hits=Math.max(0,(b.hits||0)-1);b.got=b.hits>=(b.cp||1)}else if(a=='cf')b.cf=true;
 ['carats','ct','st'].forEach(x=>$(x).value=S[x]);done()})}
 function rScen(sel,R,bonus){
 if(!sel.length){$('scen').innerHTML='';return}
@@ -447,9 +441,9 @@ const sg=!rm.length?'Semua banner terpilih sudah aman, tidak perlu ada yang dile
 $('scen').innerHTML=`<div class="per" style="margin-top:0">Skenario “bagaimana kalau”</div>
 <p class="advice" style="margin:0 0 8px"><b>${sg}</b></p>
 <div class="rw"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pk" ${S.packOn?'checked':''} style="width:auto;flex:none"> Terapkan paket bulanan ke rencana, +</label><input type="number" min="0" id="pv" value="${S.packV}" aria-label="Carat tambahan per hari dari paket"><span>carat/hari</span></div>
-<p class="note">Tanpa paket: ${okc(sel,0)}/${sel.length} aman · Dengan paket: ${okc(sel,S.packV)}/${sel.length} aman</p>
+<label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin:6px 0"><input type="checkbox" id="sk" ${S.skipShort?'checked':''} style="width:auto;flex:none"> Anggap banner yang kurang dilewati (carat tidak dihabiskan untuk banner itu)</label>${S.banners.some(b=>b.end<today)?'<button id="clr" class="ghost">Hapus banner yang sudah berakhir</button>':''}<p class="note">Tanpa paket: ${okc(sel,0)}/${sel.length} aman · Dengan paket: ${okc(sel,S.packV)}/${sel.length} aman</p>
 ${sel.length>1?`<ul style="margin:0;padding-left:18px;font-size:.88rem">${sel.map(b=>{const o=sel.filter(x=>x!==b);return`<li>Lewati ${esc(b.name)}: ${okc(o,bonus)}/${o.length} sisanya aman</li>`}).join('')}</ul>`:''}`;
-$('pk').onchange=()=>{S.packOn=$('pk').checked;done()};$('pv').onchange=()=>{S.packV=Math.max(0,+$('pv').value||0);done()}}
+$('pk').onchange=()=>{S.packOn=$('pk').checked;done()};$('sk').onchange=()=>{S.skipShort=$('sk').checked;done()};const cl=$('clr');if(cl)cl.onclick=()=>{S.banners=S.banners.filter(b=>b.end>=today);done()};$('pv').onchange=()=>{S.packV=Math.max(0,+$('pv').value||0);done()}}
 function rChart(sel,R,bonus){
 if(!sel.length||sel[sel.length-1].end<today){$('chart').innerHTML='';return}
 const last=sel[sel.length-1].end,sp={};R.forEach(r=>sp[r.b.end]=(sp[r.b.end]||0)+r.sp);
@@ -461,7 +455,7 @@ $('chart').innerHTML=`<div class="per" style="margin-top:0">Proyeksi saldo carat
 <svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik proyeksi saldo carat dari hari ini sampai banner terakhir"><line class="ax" x1="${L}" x2="${W-10}" y1="${H-B}" y2="${H-B}"/><line class="ax" x1="${L}" x2="${L}" y1="${T}" y2="${H-B}"/>${fl}<polyline class="ln" points="${pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>
 <text x="${L-4}" y="${T+8}" text-anchor="end">${fmt(Math.round(mx))}</text><text x="${L-4}" y="${H-B}" text-anchor="end">0</text><text x="${L}" y="${H-5}">${fd(today)}</text><text x="${W-10}" y="${H-5}" text-anchor="end">${fd(last)}</text></svg>`}
 function rAlert(R){
-const a=[];if(!S.checks[today])a.push(['warn','Belum absen hari ini.']);
+const a=[];if(window.__note){a.push(['warn',window.__note]);window.__note=''}if(!S.checks[today])a.push(['warn','Belum absen hari ini.']);
 if(S.reset){const[h,m]=S.reset.split(':').map(Number),nw=new Date(),t=new Date();t.setHours(h,m,0,0);if(t<=nw)t.setDate(t.getDate()+1);const mn=Math.round((t-nw)/6e4);a.push(['',`Reset harian jam ${S.reset} (jam perangkat), ${Math.floor(mn/60)} jam ${mn%60} menit lagi.`])}
 R.forEach(r=>{const b=r.b,n=diff(today,b.end),nm=esc(b.name);
 if(n<0)a.push(['warn',`${nm}: tanggal akhir sudah lewat. Hapus atau ubah tanggal.`]);
@@ -473,68 +467,35 @@ rAdv();rPlan(sel,R);rScen(sel,R,bonus);rChart(sel,R,bonus);rAlert(R)};
 ensure();applyTheme();render();
 })();
 
-/* ===== 3. Koleksi, deck, incaran, build, checklist, resource, gambar ===== */
+/* ===== 3. Jaminan tukar per banner, daftar incaran, ekspor gambar ===== */
 (()=>{
-const TYPES=['Speed','Stamina','Power','Guts','Wit','Group','Pal'];
-const ty=n=>{const m=/\((Speed|Stamina|Power|Guts|Wit|Group|Pal)\b/i.exec(n);return m?TYPES.find(t=>t.toLowerCase()==m[1].toLowerCase()):null};
-const wk=()=>addDays(today,-((new Date(today+'T00:00').getDay()+6)%7)),key=f=>f=='d'?today:wk();
-const done=()=>{save();render()};
 const bindC=(q,f)=>document.querySelectorAll(q).forEach(e=>e.onclick=()=>f(e));
-const bindH=(q,f)=>document.querySelectorAll(q).forEach(e=>e.onchange=()=>f(e));
-const ensure2=()=>{S.deck=S.deck||[0,0,0,0,0,0];S.wish=S.wish||[];S.builds=S.builds||[];S.res=S.res||[{id:1,n:'Uang',v:0},{id:2,n:'Item event',v:0}];S.tasks=S.tasks||[['Misi harian','d'],['Team Trials','d'],['Daily race','d'],['Champions Meeting','w'],['Misi mingguan','w']].map(([n,f],i)=>({id:100+i,n,f,last:''}))};
-document.querySelector('main').insertAdjacentHTML('beforeend',`
-<h2><span>8</span>Deck support card</h2><div class="box"><p class="note">Pilih 6 kartu dari koleksi (langkah 6). Tipe dibaca dari nama, mis. “Kitasan Black (Speed SSR)”.</p><div class="grid" id="dk"></div><div id="dks" style="margin-top:10px"></div></div>
-<h2><span>9</span>Daftar incaran</h2><div class="box"><p class="note">Karakter atau kartu yang kamu mau, tanpa tanggal. Dicocokkan otomatis dengan katalog banner.</p><div class="rw"><input id="wn" list="dls" placeholder="Nama, mis. Mejiro McQueen"><select id="wt" aria-label="Jenis"><option value="s">Support</option><option value="c">Karakter</option></select><button id="wa">Tambah</button></div><div id="wl"></div></div>
-<h2><span>10</span>Catatan build karakter</h2><div class="box"><div class="grid"><div><label for="bcn">Karakter</label><input id="bcn"></div><div><label for="bcd">Kartu yang dipakai</label><input id="bcd"></div><div><label for="bcb">Hasil terbaik</label><input id="bcb" placeholder="mis. skor atau rank"></div></div><div class="rw"><input id="bcx" placeholder="Catatan: skill yang dibeli, urutan training"><button id="bca">Simpan</button></div><div id="bl"></div></div>
-<h2><span>11</span>Checklist harian dan mingguan</h2><div class="box"><div class="tb" id="tkh"></div><div id="tkl"></div><div class="rw"><input id="tn" placeholder="Tugas baru"><select id="tf" aria-label="Periode"><option value="d">Harian</option><option value="w">Mingguan</option></select><button id="ta">Tambah</button></div></div>
-<h2><span>12</span>Resource lain</h2><div class="box"><div id="rl"></div><div class="rw"><input id="rn" placeholder="Nama resource"><input id="rv" type="number" min="0" placeholder="jumlah"><button id="ra">Tambah</button></div></div>`);
+const done=()=>{save();render()};
+const sup=[...new Set(CAT.flatMap(r=>r[3]?r[3].split(' & '):[]).concat(META.map(m=>m[0])))];
+const chars=[...new Set(CAT.flatMap(r=>(r[2]||'').split(' & ')).map(s=>s.replace(/\s*\(.*?\)\s*/g,'').trim()).filter(Boolean))].sort();
+const dl=(id,a)=>`<datalist id="${id}">${a.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+document.querySelector('main').insertAdjacentHTML('beforeend',dl('dls',sup)+dl('dlc',chars)+`
+<h2><span>6</span>Daftar incaran</h2><div class="box"><p class="note">Karakter atau kartu yang kamu mau, tanpa tanggal. Dicocokkan otomatis dengan katalog banner, dan bisa langsung ditambahkan ke rencana.</p><div class="rw"><input id="wn" list="dls" placeholder="Nama, mis. Mejiro McQueen"><select id="wt" aria-label="Jenis"><option value="s">Support</option><option value="c">Karakter</option></select><button id="wa">Tambah</button></div><div id="wl"></div></div>`);
 $('chart').insertAdjacentHTML('afterend','<p style="margin:10px 0 0"><button id="png">Ekspor rencana sebagai gambar</button> <span class="note" id="pngm"></span></p>');
-// handler statis
 $('wa').onclick=()=>{const n=$('wn').value.trim();if(!n)return;S.wish.push({id:Date.now(),n,t:$('wt').value});$('wn').value='';done()};
-$('bca').onclick=()=>{const n=$('bcn').value.trim();if(!n)return;S.builds.push({id:Date.now(),n,c:$('bcd').value.trim(),b:$('bcb').value.trim(),x:$('bcx').value.trim()});['bcn','bcd','bcb','bcx'].forEach(i=>$(i).value='');done()};
-$('ta').onclick=()=>{const n=$('tn').value.trim();if(!n)return;S.tasks.push({id:Date.now(),n,f:$('tf').value,last:''});$('tn').value='';done()};
-$('ra').onclick=()=>{const n=$('rn').value.trim();if(!n)return;S.res.push({id:Date.now(),n,v:Math.max(0,+$('rv').value||0)});$('rn').value=$('rv').value='';done()};
-$('png').onclick=async()=>{const L=[...document.querySelectorAll('#plan .lane')].map(l=>{const d=l.querySelectorAll('.stats div'),g=i=>d[i]?d[i].querySelector('b').textContent:'';return{n:l.querySelector('b').textContent,s:l.querySelector('.badge').textContent,e:g(0),c:g(3),p:g(5)}});
+$('wt').onchange=()=>$('wn').setAttribute('list',$('wt').value=='c'?'dlc':'dls');
+$('png').onclick=async()=>{const L=[...document.querySelectorAll('#plan .lane')].map(l=>{const d=l.querySelectorAll('.stats div'),g=i=>d[i]?d[i].querySelector('b').textContent:'';return{n:l.querySelector('b').textContent.replace(/^\d+\.\s*/,''),s:l.querySelector('.badge').textContent,e:g(0),c:g(3),p:g(5)}});
 if(!L.length){$('pngm').textContent='Pilih banner dulu.';return}
 const W=900,H=150+L.length*84,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),F='system-ui,sans-serif';
 x.fillStyle='#EEF6F1';x.fillRect(0,0,W,H);const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#2F7D4F');g.addColorStop(1,'#E8508A');x.fillStyle=g;x.fillRect(0,0,W,110);
 x.fillStyle='#fff';x.font='800 34px '+F;x.fillText('Rencana Gacha Uma Musume',28,52);x.font='20px '+F;x.fillText(`${fmt(S.carats)} carat · ${Math.floor(S.carats/P)} pull · ${S.ct+S.st} tiket · per ${fd(today)}`,28,86);
-L.forEach((r,i)=>{const y=130+i*84,ok=r.s!='Kurang';x.fillStyle='#fff';x.fillRect(24,y,W-48,72);x.fillStyle=ok?'#2F7D4F':'#E8508A';x.fillRect(24,y,8,72);
-x.fillStyle='#1E2A3A';x.font='700 22px '+F;x.fillText(`${i+1}. ${r.n}`.slice(0,52),46,y+30);x.font='16px '+F;x.fillStyle='#5B6B7A';x.fillText(`Berakhir ${r.e} · Perkiraan ${r.c} carat · Peluang ${r.p}`,46,y+56);
+L.forEach((r,i)=>{const y=130+i*84,ok=r.s=='Aman'||r.s=='Dapat'||r.s=='Berakhir';x.fillStyle='#fff';x.fillRect(24,y,W-48,72);x.fillStyle=ok?'#2F7D4F':'#E8508A';x.fillRect(24,y,8,72);
+x.fillStyle='#1E2A3A';x.font='700 22px '+F;x.fillText(`${i+1}. ${r.n}`.slice(0,52),46,y+30);x.font='16px '+F;x.fillStyle='#5B6B7A';x.fillText(`Berakhir ${r.e} · Carat tersedia ${r.c} · Peluang ${r.p}`,46,y+56);
 x.fillStyle=ok?'#2F7D4F':'#E8508A';x.font='700 18px '+F;x.textAlign='right';x.fillText(r.s,W-44,y+30);x.textAlign='left'});
 c.toBlob(async b=>{try{const d=window.claude&&claude.use?await claude.use('downloads'):null;if(d)await d.save({filename:'rencana-gacha.png',data:b});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rencana-gacha.png';a.click()}$('pngm').textContent='Gambar disimpan.'}catch(e){$('pngm').textContent='Penyimpanan dibatalkan atau gagal.'}},'image/png')};
-// render
 function rest(){
-const sp=document.querySelectorAll('#plan .lane');
-sp.forEach(l=>{const be=l.querySelector('[data-id]'),b=be&&S.banners.find(z=>z.id==be.dataset.id);if(!b)return;const left=Math.max(0,S.pity-b.done);
+document.querySelectorAll('#plan .lane').forEach(l=>{const be=l.querySelector('[data-id]'),b=be&&S.banners.find(z=>z.id==be.dataset.id);if(!b)return;const left=Math.max(0,S.pity-b.done);
 l.querySelector('.trk').insertAdjacentHTML('beforebegin',`<div class="spark"><small>Jaminan tukar: <b>${Math.min(b.done,S.pity)}/${S.pity}</b> pull · ${left?`${left} pull lagi (±${fmt(left*P)} carat)${!b.got&&b.pulls<S.pity?`. Target ${b.pulls} pull belum sampai jaminan`:''}`:'tercapai ✓'}</small><div class="bar"><i style="width:${Math.min(100,b.done/S.pity*100)}%;background:var(--gold)"></i></div></div>`)});
-const op='<option value="0">— kosong —</option>';
-$('dk').innerHTML=S.deck.map((v,i)=>`<div><label for="dk${i}">Slot ${i+1}</label><select id="dk${i}" data-dk="${i}">${op}${S.cards.map(c=>`<option value="${c.id}" ${v==c.id?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>`).join('');
-bindH('[data-dk]',e=>{S.deck[+e.dataset.dk]=+e.value;done()});
-const ch=S.deck.map(id=>S.cards.find(c=>c.id==id)).filter(Boolean),cnt={},w=[];let unk=0;
-ch.forEach(c=>{const t=ty(c.n);if(t)cnt[t]=(cnt[t]||0)+1;else unk++});
-if(S.cards.length&&ch.length<6)w.push(`Baru ${ch.length} dari 6 slot terisi.`);
-if(new Set(S.deck.filter(Boolean)).size<S.deck.filter(Boolean).length)w.push('Ada kartu yang dipilih dua kali.');
-if(ch.length>=4){['Speed','Stamina','Wit'].forEach(t=>{if(!cnt[t])w.push(`Belum ada kartu ${t}.`)});TYPES.forEach(t=>{if(cnt[t]>=4)w.push(`Terlalu banyak kartu ${t} (${cnt[t]}).`)})}
-if(unk)w.push(`${unk} kartu tanpa tipe di nama, tidak ikut dihitung.`);
-$('dks').innerHTML=!S.cards.length?'<p class="empty">Tambahkan kartu di langkah 6 dulu.</p>':`<div class="chips">${TYPES.map(t=>`<span class="tag">${t}: <b>${cnt[t]||0}</b></span>`).join('')}</div>`+(w.length?`<ul class="dkw" style="margin:8px 0 0;padding-left:18px">${w.map(m=>`<li>${m}</li>`).join('')}</ul>`:ch.length?'<p class="advice">Komposisi terlihat seimbang.</p>':'');
 $('wl').innerHTML=S.wish.map(x=>{const q=x.n.toLowerCase(),i=CAT.findIndex(r=>r[1]>=today&&(x.t=='c'?r[2]:r[3]).toLowerCase().includes(q)),r=CAT[i],nm=r&&(x.t=='c'?r[2]:r[3]),on=r&&S.banners.some(b=>b.name==nm&&b.type==x.t);
-return`<div class="rw"><span><b>${esc(x.n)}</b> <span class="tag">${x.t=='c'?'Karakter':'Support'}</span><br><small>${r?`Kemungkinan muncul: ${esc(r[0])}, berakhir ±${fd(r[1])} (perkiraan)`:'Belum ada di katalog'}</small></span>${r?`<button class="${on?'ghost':''}" data-wp="${x.id}" ${on?'disabled':''}>${on?'✓ Ada di rencana':'+ Rencana'}</button>`:''}<button class="ghost" data-wd="${x.id}" aria-label="Hapus">✕</button></div>`}).join('')||'<p class="empty">Belum ada incaran.</p>';
-bindC('[data-wp]',e=>{const x=S.wish.find(z=>z.id==e.dataset.wp),q=x.n.toLowerCase(),r=CAT.find(r=>r[1]>=today&&(x.t=='c'?r[2]:r[3]).toLowerCase().includes(q));S.banners.push({id:Date.now(),name:x.t=='c'?r[2]:r[3],type:x.t,end:r[1],pulls:200,on:true});done()});
-bindC('[data-wd]',e=>{S.wish=S.wish.filter(z=>z.id!=e.dataset.wd);done()});
-$('bl').innerHTML=S.builds.map(b=>`<div class="lane"><b>${esc(b.n)}</b><button class="ghost" data-bd="${b.id}" aria-label="Hapus" style="float:right">✕</button><div class="note" style="margin:4px 0 0">${b.c?'Kartu: '+esc(b.c):''}${b.c&&b.b?' · ':''}${b.b?'Hasil terbaik: '+esc(b.b):''}</div>${b.x?`<p class="advice">${esc(b.x)}</p>`:''}</div>`).join('')||'<p class="empty">Belum ada catatan.</p>';
-bindC('[data-bd]',e=>{S.builds=S.builds.filter(z=>z.id!=e.dataset.bd);done()});
-const dn=S.tasks.filter(t=>t.last==key(t.f)).length;
-$('tkh').innerHTML=`<div><strong>${dn}/${S.tasks.length} tugas selesai</strong><br><small>Harian reset tiap ganti hari, mingguan tiap Senin (jam perangkat)</small></div>`;
-$('tkl').innerHTML=S.tasks.map(t=>`<div class="rw"><input type="checkbox" style="width:auto;flex:none" data-tk="${t.id}" ${t.last==key(t.f)?'checked':''} aria-label="${esc(t.n)}"><span>${esc(t.n)}</span><span class="tag" style="flex:none;min-width:0">${t.f=='d'?'Harian':'Mingguan'}</span><button class="ghost" data-td="${t.id}" aria-label="Hapus">✕</button></div>`).join('')||'<p class="empty">Belum ada tugas.</p>';
-bindH('[data-tk]',e=>{const t=S.tasks.find(z=>z.id==e.dataset.tk);t.last=e.checked?key(t.f):'';done()});
-bindC('[data-td]',e=>{S.tasks=S.tasks.filter(z=>z.id!=e.dataset.td);done()});
-$('rl').innerHTML=S.res.map(r=>`<div class="rw"><span><b>${esc(r.n)}</b></span><button class="ghost" data-rm="${r.id}" aria-label="Kurangi">−</button><input type="number" min="0" value="${r.v}" data-rv="${r.id}" aria-label="Jumlah ${esc(r.n)}"><button class="ghost" data-rp="${r.id}" aria-label="Tambah">+</button><button class="ghost" data-rd="${r.id}" aria-label="Hapus">✕</button></div>`).join('')||'<p class="empty">Belum ada resource.</p>';
-const rr=id=>S.res.find(z=>z.id==id);
-bindC('[data-rm]',e=>{const r=rr(e.dataset.rm);r.v=Math.max(0,r.v-1);done()});bindC('[data-rp]',e=>{rr(e.dataset.rp).v++;done()});
-bindH('[data-rv]',e=>{rr(e.dataset.rv).v=Math.max(0,+e.value||0);done()});bindC('[data-rd]',e=>{S.res=S.res.filter(z=>z.id!=e.dataset.rd);done()})}
-const r1=render;render=function(){ensure2();r1();rest()};
-ensure2();render();
+return`<div class="rw"><span><b>${esc(x.n)}</b> <span class="tag">${x.t=='c'?'Karakter':'Support'}</span><br><small>${r?`Kemungkinan muncul: ${esc(r[0])}, berakhir ±${fd(r[1])}${/terkonfirmasi|berjalan/i.test(r[0])?'':' (perkiraan)'}`:'Belum ada di katalog'}</small></span>${r?`<button class="${on?'ghost':''}" data-wp="${x.id}" ${on?'disabled':''}>${on?'✓ Ada di rencana':'+ Rencana'}</button>`:''}<button class="ghost" data-wd="${x.id}" aria-label="Hapus">✕</button></div>`}).join('')||'<p class="empty">Belum ada incaran.</p>';
+bindC('[data-wp]',e=>{const x=S.wish.find(z=>z.id==e.dataset.wp),q=x.n.toLowerCase(),r=CAT.find(r=>r[1]>=today&&(x.t=='c'?r[2]:r[3]).toLowerCase().includes(q));S.banners.push({id:Date.now(),name:x.t=='c'?r[2]:r[3],type:x.t,end:r[1],pulls:S.pity,on:true});done()});
+bindC('[data-wd]',e=>{S.wish=S.wish.filter(z=>z.id!=e.dataset.wd);done()})}
+const r1=render;render=function(){S.wish=S.wish||[];r1();rest()};render();
 })();
 
 /* ===== 3b. Panel event dan Champions Meeting otomatis ===== */
@@ -610,99 +571,43 @@ if(rows.length)$('pf').onchange=()=>{S.pf=$('pf').value;done()}}
 const r6=render;render=function(){r6();rProj()};render();
 })();
 
-/* ===== 3d. Kalkulator rating: logika murni (Rating) + UI ===== */
-const Rating=(()=>{
-const T=[0,25,66,116,181,261,352,457,577,707,847,993,1143,1298,1463,1633,1808,2004,2209,2419,2635,2895,3171,3501,3841,4249,4688,5160,5665,6203,6773,7377,8013,8681,9383,10117,10884,11684,12516,13382,14280,15197,16125,17062,18010,18967,19935,20912,21900,22897,23905];
-const stat=v=>{v=Math.max(0,Math.min(2500,Math.floor(+v||0)));const i=Math.min(49,Math.floor(v/50));return Math.round(T[i]+(T[i+1]-T[i])*(v-50*i)/50)};
-const uniq=(stars,lv)=>Math.max(0,+lv||0)*(stars>=3?170:120);
-const BASE={w1:117,w2:217,g:462},MUL={a:1.1,b:.9,c:.8,d:.7};
-const TIERS={w1:'Putih, biaya dasar di bawah 100',w2:'Putih, biaya dasar 100 ke atas (atau ◎)',g:'Emas (rare)',m:'Manual (isi poin sendiri)'};
-const APT={a:'A/S atau tanpa syarat',b:'B/C',c:'D sampai F',d:'G'};
-const skill=s=>s.t=='m'?(+s.p||0):Math.round(BASE[s.t]*MUL[s.a]);
-const B=[[0,'G'],[300,'G+'],[600,'F'],[900,'F+'],[1300,'E'],[1800,'E+'],[2300,'D'],[2900,'D+'],[3500,'C'],[4900,'C+'],[6500,'B'],[8200,'B+'],[10000,'A'],[12100,'A+'],[14500,'S'],[15900,'S+'],[17500,'SS'],[19200,'SS+']];
-const U={UG:[19600,20000,20400,20800,21200,21600,22100,22500,23000,23400],UF:[23900,24300,24800,25300,25800,26300,26800,27300,27800,28300],UE:[28800,29400,29900,30400,31000,31500,32100,32700,33200,33800],UD:[34400,35000,35600,36200,36800,37500,38100,38700,39400,40000],UC:[40700,41300,42000,42700,43400,44000,44700,45400,46200,46900],UB:[47600,48300,49000,49800,50500,51300,52000,52800,53600,54400],UA:[55200,55900,56700,57500,58400,59200,60000,60800,61700,62500],US:[63400,64200,65100,66400,67700,69000,70300,71600,72900,74400]};
-Object.entries(U).forEach(([k,a])=>a.forEach((m,i)=>B.push([m,i?k+i:k])));
-Object.entries({LG:76000,LF:91400,LE:105400,LD:118800,LC:132500,LB:146600,LA:161100,LS:175900}).forEach(([k,m])=>B.push([m,k]));
-B.sort((a,b)=>a[0]-b[0]);
-const badge=r=>{let i=0;B.forEach((b,j)=>{if(r>=b[0])i=j});return{cur:B[i],next:B[i+1]||null}};
-const KEYS=[['sp','Speed'],['st','Stamina'],['pw','Power'],['gu','Guts'],['wi','Wit']];
-function total(R){const st=KEYS.map(([k])=>stat(R.s[k])),u=uniq(R.stars,R.ul),sk=R.sk.reduce((a,s)=>a+skill(s),0);return{st,u,sk,all:st.reduce((a,b)=>a+b,0)+u+sk}}
-return{KEYS,TIERS,APT,stat,uniq,skill,badge,total}})();
+/* ===== 3b. Alat tambahan: target carat per tanggal, salin ringkasan, baca carat dari foto ===== */
 (()=>{
-const done=()=>{save();render()},opt=(v,l,s)=>`<option value="${v}" ${s==v?'selected':''}>${esc(l)}</option>`;
-document.querySelector('main').insertAdjacentHTML('beforeend',`
-<h2 class="pg-r"><span>1</span>Hasil rating</h2><div class="box pg-r" id="rk1"></div>
-<h2 class="pg-r"><span>2</span>Status dan unique skill</h2><div class="box pg-r" id="rk2"></div>
-<h2 class="pg-r"><span>3</span>Skill</h2><div class="box pg-r" id="rk3"></div>`);
-const PROMPT='Ini screenshot game Uma Musume Pretty Derby (daftar skill dan/atau layar status). Baca hanya yang benar-benar terlihat dan jangan mengarang. Balas HANYA JSON tanpa teks lain dengan bentuk {"stats":{"speed":angka atau null,"stamina":..,"power":..,"guts":..,"wit":..},"skills":[{"name":"nama skill persis seperti tertulis","tier":"gold atau white_high atau white_low atau unknown"}]}. Daftarkan hanya skill yang sudah dipelajari atau dimiliki, bukan yang masih bisa dibeli. gold = skill rare berlatar atau bingkai emas. white_high = skill biasa dengan biaya dasar 100 ke atas atau berlambang ◎. white_low = skill biasa biaya dasar di bawah 100. Jika tidak yakin pakai unknown.';
+const done=()=>{save();render()};
 const shrink=f=>new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(),'image/jpeg',.85)};im.src=r.result};r.readAsDataURL(f)});
-const say2=(t,e)=>{const m=$('rkm');if(m){m.textContent=t;m.className='msg'+(e?' err':'')}};
-async function fromPhoto(files){const R=S.rt;say2('Membaca foto…');
-try{const sm=window.claude&&claude.use?await claude.use('sample'):null;if(!sm){say2('Fitur baca foto belum tersedia di tampilan ini. Tambahkan skill secara manual.',1);return}
-const lim=await sm.limits();if(!lim||!lim.images){say2('Pembacaan foto tidak didukung di sini. Tambahkan skill secara manual.',1);return}
-const imgs=await Promise.all(files.map(shrink)),o=await sm.json(PROMPT,{images:imgs});
-const TM={gold:'g',white_high:'w2',white_low:'w1'},have=new Set(R.sk.map(s=>s.n.toLowerCase()));let add=0,unk=0;
-(Array.isArray(o&&o.skills)?o.skills:[]).slice(0,80).forEach(x=>{const n=String(x&&x.name||'').trim().slice(0,60);if(!n||have.has(n.toLowerCase()))return;have.add(n.toLowerCase());const t=TM[x.tier];if(!t)unk++;R.sk.push({id:Date.now()+Math.random(),n,t:t||'w2',a:R.ap,chk:!t});add++});
-let st=0;const sv=o&&o.stats||{};if(Rating.KEYS.every(([k])=>!+R.s[k]))[['sp','speed'],['st','stamina'],['pw','power'],['gu','guts'],['wi','wit']].forEach(([k,j])=>{const v=Math.round(+sv[j]);if(v>0&&v<=2500){R.s[k]=v;st++}});
-save();render();say2(`Terbaca ${add} skill baru${st?' dan '+st+' status':''}${unk?` (${unk} jenisnya belum pasti, bertanda “cek”)`:''}. Hasil dari foto bisa keliru, cek tiap baris.`)}
-catch(e){say2(e&&e.code=='not_granted'?'Izin ditolak, skill belum dibaca.':e&&e.code=='rate_limited'?'Terlalu sering, coba lagi sebentar lagi.':'Foto tidak bisa dibaca. Coba foto yang lebih jelas atau tambahkan manual.',1)}}
-function rRate(){
-if(!S.rt)S.rt={s:{sp:0,st:0,pw:0,gu:0,wi:0},stars:3,ul:3,ap:'a',sk:[]};const R=S.rt,t=Rating.total(R),b=Rating.badge(t.all),nx=b.next;
-const pr=nx?Math.max(0,Math.min(100,(t.all-b.cur[0])/(nx[0]-b.cur[0])*100)):100;
-$('rk1').innerHTML=`<div class="stats" style="margin:0"><div>Rating total<b style="font-size:1.6rem">${fmt(t.all)}</b></div><div>Rank<b style="font-size:1.6rem">${b.cur[1]}</b>${nx?'berikutnya '+nx[1]+' di '+fmt(nx[0])+' (+'+fmt(nx[0]-t.all)+')':'rank tertinggi'}</div><div>Status<b>${fmt(t.st.reduce((a,c)=>a+c,0))}</b>5 status</div><div>Unique skill<b>${fmt(t.u)}</b>${R.stars>=3?'170':'120'} per level</div><div>Skill<b>${fmt(t.sk)}</b>${R.sk.length} skill</div></div><div class="bar"><i style="width:${pr}%"></i></div><p class="note" style="margin:8px 0 0">Status dihitung dari tabel poin per 50 status dengan interpolasi, jadi bisa berbeda beberapa poin dari game. Rank tanpa sub-tingkat untuk keluarga L.</p>`;
-$('rk2').innerHTML=`<div class="grid">${Rating.KEYS.map(([k,l],i)=>`<div><label>${l}</label><input type="number" min="0" max="2500" value="${R.s[k]}" data-rs="${k}"><small style="color:var(--mute)">+${fmt(t.st[i])} poin</small></div>`).join('')}</div>
-<div class="grid" style="margin-top:12px"><div><label>Bintang karakter</label><select data-rv="stars">${[1,2,3,4,5].map(i=>opt(i,i+'★',R.stars)).join('')}</select></div><div><label>Level unique skill</label><select data-rv="ul">${[0,1,2,3,4,5,6,7,8,9,10].map(i=>opt(i,i,R.ul)).join('')}</select></div></div>`;
-document.querySelectorAll('[data-rs]').forEach(e=>e.onchange=()=>{R.s[e.dataset.rs]=Math.max(0,Math.min(2500,Math.floor(+e.value||0)));done()});
-document.querySelectorAll('[data-rv]').forEach(e=>e.onchange=()=>{R[e.dataset.rv]=+e.value;done()});
-$('rk3').innerHTML=`<p class="note">Foto bisa berupa daftar skill dan/atau layar status (maksimal 4 foto). Skill dibaca oleh Claude, jadi periksa hasilnya.</p>
-<div class="rw"><input type="file" id="rkp" accept="image/*" multiple aria-label="Pilih foto skill"><button id="rkb">Baca dari foto</button></div><p class="msg" id="rkm"></p>
-<div class="grid"><div><label>Aptitude awal untuk skill baru</label><select data-rv="ap">${Object.entries(Rating.APT).map(([k,v])=>opt(k,v,R.ap)).join('')}</select></div></div>
-<div class="chips" style="margin:10px 0"><button class="chip" data-ra="g">+ Emas</button><button class="chip" data-ra="w2">+ Putih 100 ke atas</button><button class="chip" data-ra="w1">+ Putih di bawah 100</button><button class="chip" data-ra="m">+ Manual</button></div>
-${R.sk.map(s=>`<div class="rw"><input value="${esc(s.n)}" data-rk="${s.id}" data-f="n" aria-label="Nama skill"><select data-rk="${s.id}" data-f="t" aria-label="Jenis">${Object.entries(Rating.TIERS).map(([k,v])=>opt(k,v,s.t)).join('')}</select>${s.t=='m'?`<input type="number" value="${+s.p||0}" data-rk="${s.id}" data-f="p" aria-label="Poin">`:`<select data-rk="${s.id}" data-f="a" aria-label="Aptitude">${Object.entries(Rating.APT).map(([k,v])=>opt(k,v,s.a)).join('')}</select>`}<b style="min-width:52px;text-align:right">${Rating.skill(s)}</b>${s.chk?'<span class="tag est">cek</span>':''}<button class="ghost" data-rd="${s.id}" aria-label="Hapus">✕</button></div>`).join('')||'<p class="empty">Belum ada skill.</p>'}
-<p class="note" style="margin-top:8px">Poin dasar putih 117 (biaya di bawah 100) dan 217 (100 ke atas), emas 462, dikali aptitude: A/S 1,1, B/C 0,9, D sampai F 0,8, G 0,7. Angka ini perkiraan dari panduan komunitas, ubah lewat “Manual” bila berbeda di game.</p>`;
-$('rkb').onclick=()=>{const f=[...$('rkp').files].slice(0,4);if(!f.length){say2('Pilih foto dulu.',1);return}fromPhoto(f)};
-document.querySelectorAll('[data-ra]').forEach(e=>e.onclick=()=>{R.sk.push({id:Date.now()+Math.random(),n:'Skill baru',t:e.dataset.ra,a:R.ap,p:0});done()});
-document.querySelectorAll('[data-rk]').forEach(e=>e.onchange=()=>{const s=R.sk.find(x=>x.id==e.dataset.rk),f=e.dataset.f;s[f]=f=='p'?+e.value||0:f=='n'?e.value.slice(0,60):e.value;if(f=='t'||f=='n')s.chk=false;done()});
-document.querySelectorAll('[data-rd]').forEach(e=>e.onclick=()=>{R.sk=R.sk.filter(x=>x.id!=e.dataset.rd);done()})}
-const r7=render;render=function(){r7();rRate()};render();
+document.querySelector('main .box.grid').insertAdjacentHTML('afterend','<div class="box" style="margin-top:10px"><div class="rw"><input type="file" id="cph" accept="image/*" aria-label="Foto layar carat"><button id="cpb" class="alt">Baca carat dari foto</button></div><p class="msg" id="cpm">Unggah screenshot layar game yang menampilkan carat atau tiket, nilainya terisi otomatis.</p></div>');
+const m=(t,e)=>{$('cpm').textContent=t;$('cpm').className='msg'+(e?' err':'')};
+$('cpb').onclick=async()=>{const f=$('cph').files[0];if(!f){m('Pilih foto dulu.',1);return}m('Membaca foto…');
+try{const sm=window.claude&&claude.use?await claude.use('sample'):null;if(!sm){m('Fitur baca foto belum tersedia di tampilan ini. Isi manual.',1);return}
+const lim=await sm.limits();if(!lim||!lim.images){m('Pembacaan foto tidak didukung di sini. Isi manual.',1);return}
+const o=await sm.json('Ini screenshot game Uma Musume Pretty Derby. Baca hanya angka yang benar-benar terlihat dan jangan mengarang. Balas HANYA JSON: {"carats":angka atau null,"character_tickets":angka atau null,"support_tickets":angka atau null}. carats adalah jumlah Carat (Jewel). character_tickets adalah tiket scout karakter, support_tickets adalah tiket scout support card.',{images:[await shrink(f)]});
+const n=v=>{v=Math.round(+v);return v>=0&&v<=9999999?v:null},c=n(o&&o.carats),a=n(o&&o.character_tickets),s=n(o&&o.support_tickets),got=[];
+if(c!=null){S.carats=c;got.push(c.toLocaleString('id-ID')+' carat')}if(a!=null){S.ct=a;got.push(a+' tiket karakter')}if(s!=null){S.st=s;got.push(s+' tiket support')}
+if(!got.length){m('Angka tidak terbaca. Coba foto yang lebih jelas.',1);return}
+['carats','ct','st'].forEach(k=>$(k).value=S[k]);save();render();m('Terbaca: '+got.join(', ')+'. Periksa kembali sebelum dipakai.')}
+catch(e){m(e&&e.code=='not_granted'?'Izin ditolak.':e&&e.code=='rate_limited'?'Terlalu sering, coba lagi nanti.':'Foto tidak bisa dibaca. Isi manual.',1)}};
+$('png').insertAdjacentHTML('afterend',' <button id="cps" class="alt">Salin ringkasan teks</button>');
+$('png').parentNode.insertAdjacentHTML('afterend','<textarea id="sumt" readonly hidden aria-label="Ringkasan teks" style="margin-top:8px"></textarea><div class="box" id="tgt" style="margin-top:10px"></div>');
+$('cps').onclick=async()=>{const L=[...document.querySelectorAll('#plan .lane')].map((l,i)=>{const d=l.querySelectorAll('.stats div'),g=j=>d[j]?d[j].querySelector('b').textContent:'';return`${l.querySelector('b').textContent}: ${l.querySelector('.badge').textContent}, berakhir ${g(0)}, butuh ${g(2)} carat, tersedia ${g(3)}, peluang ${g(5)}`});
+if(!L.length){$('pngm').textContent='Pilih banner dulu.';return}
+const t=`Rencana gacha Uma Musume (${fd(today)})\nCarat ${fmt(S.carats)} (${Math.floor(S.carats/P)} pull), tiket ${S.ct+S.st}\n`+L.join('\n');
+try{await navigator.clipboard.writeText(t);$('sumt').hidden=true;$('pngm').textContent='Ringkasan disalin.'}catch(e){$('sumt').hidden=false;$('sumt').value=t;$('sumt').select();$('pngm').textContent='Salin manual dari kotak di bawah.'}};
+function rT(){S.tg=S.tg||{c:S.pity*P,d:addDays(today,60)};const t=S.tg,rows=t.d>=today?Econ.timeline(t.d,S.packOn):[],e=rows[rows.length-1],hit=rows.find(r=>r.bal>=t.c),sh=e?Math.max(0,t.c-e.bal):0;
+$('tgt').innerHTML=`<div class="per" style="margin-top:0">Target carat pada tanggal tertentu</div><div class="grid"><div><label for="tgc">Target carat</label><input id="tgc" type="number" min="0" value="${t.c}"></div><div><label for="tgd">Tanggal</label><input id="tgd" type="date" min="${today}" value="${t.d}"></div></div>${e?`<div class="stats"><div>Carat pada tanggal itu<b>${fmt(e.bal)}</b>${e.pull} pull</div><div>Target tercapai<b>${hit?fd(hit.d):'Belum'}</b>${hit?'hari ke-'+hit.n:'kurang '+fmt(sh)+' carat'}</div><div>Tambahan dibutuhkan<b>${sh?fmt(Math.ceil(sh/rows.length)):'0'}</b>carat per hari</div></div><p class="note">Proyeksi tanpa pull, sudah termasuk event dan CM.</p>`:'<p class="empty">Pilih tanggal hari ini atau setelahnya.</p>'}`;
+$('tgc').onchange=()=>{t.c=Math.max(0,+$('tgc').value||0);done()};$('tgd').onchange=()=>{if($('tgd').value){t.d=$('tgd').value;done()}}}
+const r5=render;render=function(){r5();rT()};render();
 })();
 
-/* ===== 3e. Database kartu dan karakter untuk Koleksi, Incaran, Build ===== */
+/* ===== 4. Halaman (tab Gacha dan Proyeksi) dan routing hash ===== */
 (()=>{
-const SUP={
-Speed:'Silence Suzuka,Tokai Teio,Gold City,Sakura Bakushin O,Nishino Flower,Biko Pegasus,Special Week,Twin Turbo,Kitasan Black,Kawakami Princess,Narita Brian,Sweep Tosho,Taiki Shuttle,Gold Ship,Zenno Rob Roy,Mayano Top Gun,Silence Suzuka,Matikanefukukitaru,Tosen Jordan,Narita Top Road,Air Shakur,Seeking the Pearl,Agnes Tachyon,Maruzensky,Daitaku Helios,Mejiro Ardan,Mihono Bourbon,Eishin Flash,Marvelous Sunday,Jungle Pocket,Air Groove,Fine Motion,Gentildonna,Still in Love,Victoire Pisa,Efforia,Symboli Kris S,Rhein Kraft',
-Stamina:'Gold Ship,Seiun Sky,Tamamo Cross,Super Creek,Mejiro McQueen,Rice Shower,Satono Diamond,Sakura Chiyono O,Nakayama Festa,Winning Ticket,Mihono Bourbon,Silence Suzuka,Narita Brian,Manhattan Cafe,Meisho Doto,Mejiro Bright,Symboli Rudolf,Ikuno Dictus,Zenno Rob Roy,Manhattan Cafe,Biwa Hayahide,Mejiro Palmer,Symboli Kris S,Sakura Laurel,Special Week,Admire Vega,Cheval Grand,Duramente,Rulership',
-Power:'Vodka,El Condor Pasa,Smart Falcon,Oguri Cap,Yaeno Muteki,Winning Ticket,Rice Shower,Bamboo Memory,Daiwa Scarlet,King Halo,Tokai Teio,Tamamo Cross,Daitaku Helios,Marvelous Sunday,Admire Vega,Agnes Digital,Daiwa Scarlet,Kawakami Princess,Haru Urara,Air Groove,Daiichi Ruby,Narita Brian,Grass Wonder,Biko Pegasus,Tanino Gimlet,Mayano Top Gun,Espoir City,Gran Alegria,Vodka,Buena Vista,Tosen Jordan,Gran Alegria,Mayano Top Gun,Symboli Kris S',
-Guts:'Special Week,Grass Wonder,Ines Fujin,Winning Ticket,Haru Urara,Mejiro Palmer,Matikanetannhauser,Hishi Akebono,Mejiro Ryan,Twin Turbo,Ikuno Dictus,Yukino Bijin,Sakura Bakushin O,Marvelous Sunday,Bamboo Memory,El Condor Pasa,Special Week,Sakura Chiyono O,Twin Turbo,Shinko Windy,Yaeno Muteki,K.S.Miracle,Symboli Kris S,Daiwa Scarlet,Silence Suzuka,Blast Onepiece,Curren Chan,Daiichi Ruby',
-Wit:'Fine Motion,Air Shakur,Yukino Bijin,Mejiro Dober,Nice Nature,Seiun Sky,Biwa Hayahide,Mihono Bourbon,Curren Chan,Narita Taishin,Nishino Flower,Satono Diamond,Sirius Symboli,Mr. C.B.,Rice Shower,Matikanetannhauser,Nakayama Festa,Tokai Teio,Air Groove,Sweep Tosho,Hishi Akebono,Mejiro Ramonu,Oguri Cap,T.M. Opera O,Copano Rickey,Narita Taishin,Symboli Kris S,Daring Heart,Forever Young',
-Pal:'Tazuna Hayakawa,Kashimoto Riko,Light Hello,Anshinzawa Sasami,Casino Drive',
-Group:'Heirs to the Throne,Team Sirius,Darley Arabian'};
-const ALL=[];Object.entries(SUP).forEach(([t,s])=>{const c={};s.split(',').forEach(n=>{c[n]=(c[n]||0)+1;ALL.push({t,n:n+' ('+t+' SSR)'+(c[n]>1?' #'+c[n]:'')})})});
-const chars=[...new Set(CAT.flatMap(r=>(r[2]||'').split(' & ')).map(s=>s.replace(/\s*\(.*?\)\s*/g,'').replace(/\s*\(rerun\)/,'').trim()).filter(Boolean))].sort();
-document.querySelector('main').insertAdjacentHTML('beforeend',`<datalist id="dlc">${chars.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`);
-$('cn').parentNode.insertAdjacentHTML('afterbegin',`<select id="cf" aria-label="Filter tipe kartu" style="flex:0 0 130px"><option value="all">Semua tipe</option>${['Speed','Stamina','Power','Guts','Wit','Pal','Group'].map(t=>`<option>${t}</option>`).join('')}</select>`);
-$('cn').parentNode.insertAdjacentHTML('beforebegin',`<p class="note">Pilih dari daftar (${ALL.length} kartu SSR yang sudah rilis di Global, ditambah kartu dari banner mendatang) atau ketik sendiri. Gunakan format “Nama (Tipe SSR)” supaya tipenya terbaca di deck.</p>`);
-const fill=()=>{const f=$('cf').value,cat=CAT.flatMap(r=>r[3]?r[3].split(' & '):[]).filter(n=>f=='all'||n.includes('('+f+' ')),names=[...new Set([...ALL.filter(x=>f=='all'||x.t==f).map(x=>x.n),...cat])];$('dls').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('')};
-$('cf').onchange=fill;fill();
-$('wt').onchange=()=>$('wn').setAttribute('list',$('wt').value=='c'?'dlc':'dls');
-$('bcn').setAttribute('list','dlc');
-})();
-
-/* ===== 4. Halaman (tab) dan routing hash ===== */
-(()=>{
-const main=document.querySelector('main'),kids=[...main.children],H=n=>kids.find(e=>e.tagName=='H2'&&e.querySelector('span')&&e.querySelector('span').textContent==String(n));
-const pages={b:[6,8,9,10],l:[7,11,12]};
-const moved=new Set();
-Object.entries(pages).forEach(([p,ns])=>ns.forEach((n,i)=>{const h=H(n),bx=h&&h.nextElementSibling;if(!h||!bx)return;h.querySelector('span').textContent=i+1;[h,bx].forEach(e=>{e.classList.add('pg-'+p);moved.add(e);main.appendChild(e)})}));
-[...main.children].forEach(e=>{if(!moved.has(e)&&e.tagName!='DATALIST'&&e.tagName!='SCRIPT'&&e.id!='alerts'&&!e.classList.contains('pg-p')&&!e.classList.contains('pg-r'))e.classList.add('pg-g')});
-document.querySelector('header').insertAdjacentHTML('afterend','<nav class="pgn" id="pgn" aria-label="Halaman"><a href="#gacha" data-p="g">Gacha</a><a href="#proyeksi" data-p="p">Proyeksi</a><a href="#rating" data-p="r">Rating</a><a href="#build" data-p="b">Koleksi &amp; Build</a><a href="#lainnya" data-p="l">Lainnya <span id="pgc" title="Tugas belum selesai"></span></a></nav>');
-const route=()=>{const p={build:'b',lainnya:'l',proyeksi:'p',rating:'r'}[location.hash.slice(1)]||'g';
+const main=document.querySelector('main');
+[...main.children].forEach(e=>{if(!e.classList.contains('pg-p')&&e.tagName!='DATALIST'&&e.tagName!='SCRIPT'&&e.id!='alerts')e.classList.add('pg-g')});
+document.querySelector('header').insertAdjacentHTML('afterend','<nav class="pgn" id="pgn" aria-label="Halaman"><a href="#gacha" data-p="g">Gacha</a><a href="#proyeksi" data-p="p">Proyeksi</a></nav>');
+const route=()=>{const p=location.hash.slice(1)=='proyeksi'?'p':'g';
 main.querySelectorAll('[class*="pg-"]').forEach(e=>e.classList.toggle('pgx',!e.classList.contains('pg-'+p)));
 document.querySelectorAll('#pgn a').forEach(a=>a.dataset.p==p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));window.scrollTo(0,0)};
 window.addEventListener('hashchange',route);
-const key=f=>f=='d'?today:addDays(today,-((new Date(today+'T00:00').getDay()+6)%7));
-const r2=render;render=function(){r2();const n=(S.tasks||[]).filter(t=>t.last!=key(t.f)).length;$('pgc').textContent=n?'('+n+')':''};
-render();route();
+route();
 })();
 </script>
 </body>
